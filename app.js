@@ -261,6 +261,13 @@ function buildCityPlaces() {
       if (cap) p.ratio = Math.min(Math.max(p.ratio, 2 - cap), cap);
     }
   }
+  Object.assign(grid, { places, pidK, pid });
+  indexPlaceCells();
+  return places.length - 1;
+}
+
+function indexPlaceCells() {
+  const { places, pidK, cells, cum, units } = grid;
   // each city's cells, grouped, with running population: lets a birth be drawn straight from a chosen city
   const fill = new Uint32Array(places.length + 1);
   for (let k = 0; k < cells.length; k++) if (pidK[k]) fill[pidK[k]]++;
@@ -277,15 +284,14 @@ function buildCityPlaces() {
     }
   }
   for (let i = 1; i < places.length; i++) for (let j = places[i].s + 1; j < places[i].e; j++) placeCum[j] += placeCum[j - 1];
-  Object.assign(grid, { places, pidK, pid, placeCells, placeCum });
-  return places.length - 1;
+  Object.assign(grid, { placeCells, placeCum });
 }
 
 // United States: regional GDP is a poor guide to what people earn (it put oil-county Bakersfield near the top and
 // Boston barely above average), so US cities use measured metro-area income instead (data/us-metro.json).
 let usMetro = [];
 function applyUsMetro() {
-  const us = grid.places.filter((p) => p && p.pop > 0 && p.country.iso === 'US');
+  let us = grid.places.filter((p) => p && p.pop > 0 && p.country.iso === 'US');
   if (!us.length || !usMetro.length) return;
   const byKey = new Map(usMetro.map(([city, state, ratio]) => [`${city}|${state}`, ratio]));
   const anchors = [];
@@ -296,7 +302,7 @@ function applyUsMetro() {
     p.ratio = ratio ** 0.85; // the figures are averages; the median person's income spreads a little less
     anchors.push(p);
   }
-  const anchored = new Set(anchors);
+  const anchored = new Set(anchors), absorbed = new Map();
   for (const p of us) {
     if (anchored.has(p)) continue;
     // a suburb takes its metro's figure; a city far from any listed metro keeps the model's, held near average
@@ -307,6 +313,24 @@ function applyUsMetro() {
       if (km < best) { best = km; near = a; }
     }
     p.ratio = near ? near.ratio : Math.min(Math.max(p.ratio, 0.75), 1.1);
+    // in the same state it is simply part of that metropolis: one place, not a row of identical ones
+    if (near && near.parent === p.parent) absorbed.set(p, near);
+  }
+  if (absorbed.size) {
+    const to = new Uint16Array(grid.places.length);
+    for (let i = 0; i < to.length; i++) to[i] = i;
+    for (const [p, into] of absorbed) {
+      to[p.pid] = into.pid;
+      into.pop += p.pop;
+      into.x0 = Math.min(into.x0, p.x0); into.y0 = Math.min(into.y0, p.y0);
+      into.x1 = Math.max(into.x1, p.x1); into.y1 = Math.max(into.y1, p.y1);
+      p.pop = 0;
+    }
+    const { pidK, pid } = grid;
+    for (let k = 0; k < pidK.length; k++) pidK[k] = to[pidK[k]];
+    for (let i = 0; i < pid.length; i++) if (pid[i]) pid[i] = to[pid[i]];
+    indexPlaceCells();
+    us = us.filter((p) => p.pop > 0);
   }
   // keep the country's overall level where the national figure puts it
   const mean = us.reduce((t, p) => t + p.ratio * p.pop, 0) / us.reduce((t, p) => t + p.pop, 0);
