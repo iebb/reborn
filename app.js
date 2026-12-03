@@ -17,7 +17,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const compact = () => innerWidth <= 760;
 const lowPower = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 
-window.I18N.applyStatic({ year, n: fmt(total) });
+window.I18N.applyStatic({ year, n: fmt(Math.round(total)) });
 {
   const pick = $('lang');
   for (const [code, label] of Object.entries(window.I18N.LANGS)) pick.add(new Option(label, code, false, code === LANG));
@@ -168,6 +168,9 @@ const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = 
 const CITY_MIN = 100000, CITY_MAX = 1000, CITY_FLOOR = 5;
 const CITY_STATES = new Set(['SG', 'HK', 'MO', 'MC', 'GI', 'VA']); // Singapore, Hong Kong, Macao, Monaco, Gibraltar, Vatican
 const CITY_STATE_NAME = { MO: 'Macau', VA: 'Vatican City' }; // where the city's listed name differs from the country's
+// Their residents, since the population grid's border squares pull in the neighbours (Hong Kong was counting part
+// of Shenzhen). Rounded official figures.
+const CITY_STATE_POP = { HK: 7500000, SG: 6040000, MO: 690000, MC: 39000, GI: 34000, VA: 800 };
 function buildCityPlaces() {
   const { w, h, ids, cells, cum, units } = grid;
   const unitAt = (lon, lat) => { // the choice a point falls in, looking a cell or two around for coastal cities
@@ -222,6 +225,7 @@ function buildCityPlaces() {
       places.push(place);
       chosen.push(place);
     }
+    if (single && chosen[0] && CITY_STATE_POP[country.iso]) chosen[0].shownPop = CITY_STATE_POP[country.iso];
     const n = chosen.length;
     const lons = Float32Array.from(chosen, (p) => p.city[1]), lats = Float32Array.from(chosen, (p) => p.city[2]);
     for (const u of country.units) {
@@ -1264,7 +1268,8 @@ function paceOf(births) {
   if (secs < 90) return tr('paceS', { n: fmt(secs, secs < 10 ? 1 : 0) });
   if (secs < 5400) return tr('paceMin', { n: Math.round(secs / 60) });
   if (secs < 172800) return tr('paceH', { n: Math.round(secs / 3600) });
-  return tr('paceD', { n: Math.round(secs / 86400) });
+  if (secs < 86400 * 600) return tr('paceD', { n: Math.round(secs / 86400) });
+  return tr('paceY', { n: fmt(secs / (86400 * 365), secs < 86400 * 365 * 10 ? 1 : 0) }); // rarer than once a year
 }
 
 const approx = (n) => {
@@ -1414,8 +1419,8 @@ function showCard(res) {
   const people = unit ? unit.pop : c.gridPop;
   const na = tr('na'), country = cName(c);
   const rows = unit?.name
-    ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.pop)}`]]
-    : [[tr('birthsIn', { year }), fmt(c.births)], [tr('pace'), paceOf(c.births)]];
+    ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.shownPop ?? unit.pop)}`]]
+    : [[tr('birthsIn', { year }), c.births < 1 ? fmt(c.births, 2) : fmt(c.births)], [tr('pace'), paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
   const rough = local || c.econ.medEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(

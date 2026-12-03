@@ -43,6 +43,13 @@ const SPLIT = [
   { name: 'Norfolk Island', iso: 'NF', births: 15, from: 'Australia', shape: 'Norfolk Island' },
   { name: 'Christmas Island', iso: 'CX', births: 12, from: 'Australia', pt: [105.68, -10.45] },
   { name: 'Cocos (Keeling) Islands', iso: 'CC', births: 4, from: 'Australia', pt: [96.83, -12.16] },
+  // Places where a birth is rarer than once a year get the long-run rate instead of zero. These are in no
+  // country's count, so they add (a fraction of a birth) to the world total.
+  //  - Pitcairn: two children born between 1986 and 2012 (CIA World Factbook), about one every 13 years.
+  //  - Antarctica: 11 births on record, all at Argentine and Chilean bases in 1978-85, so 11 in the 48 years since
+  //    the first; placed at Esperanza Base, where the first was born.
+  { name: 'Pitcairn Islands', iso: 'PN', births: 1 / 13, shape: 'Pitcairn Is.' },
+  { name: 'Antarctica', iso: 'AQ', births: 11 / 48, pt: [-57.0, -63.4] },
 ];
 
 const byNum = new Map(codes.map(c => [c[2], c[0]]));
@@ -63,9 +70,12 @@ while ((m = re.exec(wiki))) {
   } else throw new Error('unmatched country: ' + name);
 }
 for (const { from, ...row } of SPLIT) {
-  const parent = rows.find((r) => r.name === from);
-  if (!parent) throw new Error('no parent row: ' + from);
-  parent.births -= row.births;
+  if (from) {
+    const parent = rows.find((r) => r.name === from);
+    if (!parent) throw new Error('no parent row: ' + from);
+    parent.births -= row.births;
+  }
+  row.births = +row.births.toFixed(4);
   if (row.shape && !shapes.has(row.shape)) throw new Error('no shape: ' + row.shape);
   rows.push(row);
 }
