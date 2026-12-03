@@ -672,7 +672,7 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (GDP per person at purchasing-power parity, else nominal),
+// Rarity of a pull = how rich the country is (nominal GDP per person in US dollars),
 // ranked against every baby born that year: "how many newborns land somewhere richer than this?"
 const TIERS = [
   { key: 'UR', stars: 5, name: 'Ultra rare', color: '#ff7ad9', richer: 0.01 },
@@ -686,7 +686,7 @@ const ratedCountries = [];
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
-    c.wealth = c.econ.ppp ?? c.econ.gdp ?? null;
+    c.wealth = c.econ.gdp ?? null;
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -809,7 +809,7 @@ function showCard(res) {
     ? [['Births here (est.)', `≈ ${approx(c.births * unit.pop / c.gridPop)}`], ['People living here', `≈ ${approx(unit.pop)}`]]
     : [[`Births in ${year}`, fmt(c.births)], ['Pace', paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
-  const unitOf = e.ppp != null ? ' PPP' : '';
+  const unitOf = '';
   rows.push(
     [local ? 'GDP per person here' : 'GDP per person', res.wealth != null ? `${local ? '≈ ' : ''}${usd(res.wealth)}${unitOf}` : 'n/a'],
     local ? [`${c.name} average`, `${usd(c.wealth)}${unitOf}`] : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
