@@ -835,6 +835,8 @@ const dots = (() => {
   const material = new THREE.PointsMaterial({
     size: 7 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, map: new THREE.CanvasTexture(cv), alphaTest: 0.5,
   });
+  // 7 px each while there are few; down to 2 px when there are hundreds of thousands, so the map stays visible
+  const dotSize = () => Math.min(7, Math.max(2, 7 * (400 / Math.max(count, 400)) ** 0.3)) * renderer.getPixelRatio();
   const geometry = new THREE.BufferGeometry();
   const alloc = () => {
     const old = geometry.attributes;
@@ -855,8 +857,9 @@ const dots = (() => {
       geometry.attributes.color.setXYZ(count, color.r, color.g, color.b);
       geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
       geometry.setDrawRange(0, ++count);
+      material.size = dotSize();
     },
-    clear() { count = 0; geometry.setDrawRange(0, 0); },
+    clear() { count = 0; geometry.setDrawRange(0, 0); material.size = dotSize(); },
   };
 })();
 
@@ -1047,6 +1050,8 @@ function addImpact(res, p, dart) {
   rings.push({ mesh: ring, t: 0, k: landed.length > 20 ? 0.6 : 1 }); // smaller still in a crowd
 }
 
+const SIM_DARTS = 1200; // how many of a roll-until's simulated lives get a dart as well as a dot
+const rainTarget = new THREE.Vector3();
 const MAX_DARTS = 2000; // darts kept stuck in the globe; beyond that the oldest go, but their landing dots stay
 function keepDart(dart) {
   landed.push(dart);
@@ -1166,6 +1171,8 @@ const TIERS = [
   { key: 'R', stars: 2, color: '#5fb0ff', min: 800 },
   { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
 ];
+const tierColor = Object.fromEntries(TIERS.map((t) => [t.key, new THREE.Color(t.color)]));
+tierColor.none = new THREE.Color('#ffb547');
 let worldWealth = 0; // birth-weighted average of median income per person
 const ratedCountries = [];
 {
@@ -1227,11 +1234,12 @@ let maxShare = 0;
 const results = [];
 let shown = null; // the result currently on the card
 
-function addResult(f, quiet) { // quiet: the caller refreshes the stats panel itself
+// Everything the card and lists need to know about one life.
+function makeRecord(f, n) {
   const c = f.country, unit = f.unit;
   const sub = unit?.name && unit.name !== c.name ? unit.name : null;
   const res = {
-    n: ++lives, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
+    n, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
@@ -1242,10 +1250,60 @@ function addResult(f, quiet) { // quiet: the caller refreshes the stats panel it
     tries: f.tries || 0, beat: f.beat ?? null, // set when this life came from "roll until better"
   };
   res.tier = tierOf(res.wealth);
+  return res;
+}
+function addResult(f, quiet) { // quiet: the caller refreshes the stats panel itself
+  const res = makeRecord(f, ++lives);
   results.push(res);
-  tally.set(c, (tally.get(c) ?? 0) + 1);
+  tally.set(f.country, (tally.get(f.country) ?? 0) + 1);
   if (!quiet) renderStats(res);
   return res;
+}
+
+// Lives simulated by "roll until": there can be hundreds of thousands, so they are kept as bare numbers (which
+// city, where exactly, which life number) and only turned into full records when one is shown.
+const simLives = { n: 0, cap: 0, pid: null, cidx: null, lon: null, lat: null, num: null, cache: new Map(), rarest: -1 };
+function simPush(birth, lifeNo) {
+  const S = simLives;
+  if (S.n === S.cap) {
+    const cap = Math.max(4096, S.cap * 2);
+    const grow = (Type, old) => { const a = new Type(cap); if (old) a.set(old); return a; };
+    S.pid = grow(Uint16Array, S.pid); S.cidx = grow(Uint16Array, S.cidx);
+    S.lon = grow(Float32Array, S.lon); S.lat = grow(Float32Array, S.lat); S.num = grow(Uint32Array, S.num);
+    S.cap = cap;
+  }
+  const i = S.n++;
+  S.pid[i] = birth.unit?.pid ?? 0;
+  S.cidx[i] = birth.country.rank - 1;
+  S.lon[i] = birth.lon; S.lat[i] = birth.lat; S.num[i] = lifeNo;
+  if (S.rarest < 0 || birth.country.births < countries[S.cidx[S.rarest]].births) S.rarest = i;
+  return i;
+}
+const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : countries[simLives.cidx[i]].wealth);
+const simShare = (i) => shareOf(countries[simLives.cidx[i]], simLives.pid[i] ? grid.places[simLives.pid[i]] : null);
+function simRecord(i) {
+  let res = simLives.cache.get(i);
+  if (!res) {
+    const lon = simLives.lon[i], lat = simLives.lat[i];
+    res = makeRecord({ country: countries[simLives.cidx[i]], unit: simLives.pid[i] ? grid.places[simLives.pid[i]] : null, lon, lat, p: llToVec(lon, lat) }, simLives.num[i]);
+    simLives.cache.set(i, res);
+  }
+  return res;
+}
+
+// The top `k` lives by a score, over the thrown ones and the simulated ones alike, best first.
+function topLives(k, ofRecord, ofSim) {
+  const best = []; // { s, ref } sorted by s descending; ref is a record or a simulated life's index
+  const offer = (s, ref) => {
+    if (best.length === k && s <= best[k - 1].s) return;
+    let lo = 0, hi = best.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (best[mid].s >= s) lo = mid + 1; else hi = mid; }
+    best.splice(lo, 0, { s, ref });
+    if (best.length > k) best.pop();
+  };
+  for (let i = results.length - 1; i >= 0; i--) offer(ofRecord(results[i]), results[i]);
+  for (let i = simLives.n - 1; i >= 0; i--) offer(ofSim(i), i);
+  return best.map((e) => (typeof e.ref === 'number' ? simRecord(e.ref) : e.ref));
 }
 
 // Find the city's English Wikipedia article by looking for pages located right at the city.
@@ -1426,7 +1484,8 @@ function renderStats(latest) {
   }
   const rated = results.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
-  const rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
+  let rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
+  if (simLives.rarest >= 0 && (!rarest || countries[simLives.cidx[simLives.rarest]].births < rarest.country.births)) rarest = simRecord(simLives.rarest);
   pullButton($('best-pull'), tr('bestLife'), best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
   pullButton($('rare-pull'), tr('rarestCountry'), rarest, rarest && oneInText(rarest.country.births / total), rarest && cName(rarest.country));
   const avg = (rated.reduce((t, r) => t + r.wealth, 0) + sim.sum) / (rated.length + sim.rated || 1);
@@ -1443,6 +1502,7 @@ function renderStats(latest) {
 // The list under the stats: every life in order (newest first), or a count per country.
 let listMode = 'history';
 let histSort = 'recent'; // recent | best | worst | rare
+const HISTORY_ROWS = 300; // rows drawn at once, whatever the number of lives
 function renderList(latest) {
   for (const b of document.querySelectorAll('#tally-tabs button')) b.classList.toggle('on', b.dataset.mode === listMode);
   const list = $('tally-list');
@@ -1450,11 +1510,10 @@ function renderList(latest) {
   list.dataset.mode = listMode;
   $('hist-sort').hidden = listMode !== 'history';
   if (listMode === 'history') {
-    const order = results.slice();
-    if (histSort === 'recent') order.reverse();
-    else if (histSort === 'best') order.sort((a, b) => (b.wealth ?? -1) - (a.wealth ?? -1));
-    else if (histSort === 'worst') order.sort((a, b) => (a.wealth ?? Infinity) - (b.wealth ?? Infinity));
-    else if (histSort === 'rare') order.sort((a, b) => a.share - b.share);
+    const order = histSort === 'best' ? topLives(HISTORY_ROWS, (r) => r.wealth ?? -1, simWealth)
+      : histSort === 'worst' ? topLives(HISTORY_ROWS, (r) => -(r.wealth ?? Infinity), (i) => -simWealth(i))
+      : histSort === 'rare' ? topLives(HISTORY_ROWS, (r) => -r.share, (i) => -simShare(i))
+      : topLives(HISTORY_ROWS, (r) => r.n, (i) => simLives.num[i]);
     for (const r of order) {
       const li = document.createElement('li');
       li.dataset.tier = r.tier?.key ?? 'none';
@@ -1470,6 +1529,13 @@ function renderList(latest) {
       li.onclick = go;
       li.onkeydown = (ev) => { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); go(); } };
       list.append(li);
+    }
+    const hidden = results.length + simLives.n - order.length;
+    if (hidden > 0) { // the list shows the first few hundred of the chosen order; the rest are counted
+      const more = document.createElement('li');
+      more.className = 'more';
+      more.textContent = `+ ${fmt(hidden)}`;
+      list.append(more);
     }
     return;
   }
@@ -1493,6 +1559,7 @@ function reset() {
   rings.length = 0;
   visited.clear(); vctx.clearRect(0, 0, OW, OH); tally.clear(); lives = 0;
   sim.tiers = {}; sim.sum = 0; sim.rated = 0;
+  simLives.n = 0; simLives.rarest = -1; simLives.cache.clear();
   results.length = 0; shown = null;
   drawOverlay(null);
   $('card').hidden = true; $('tally').hidden = true;
@@ -1645,18 +1712,35 @@ function rollUntilBetter(target, name) {
   $('ranking').hidden = true;
   $('gacha').hidden = true;
   let birth, tries = 0;
-  // Every simulated life counts: it gets a life number and goes into the tier counts, the average and the
-  // per-country tally. Only the one that makes it gets a dart and a place in the history.
+  // Every simulated life is a life: it gets a number, a landing dot on the globe and a place in the history, and
+  // counts in the tiers, the average and the per-country tally.
+  const first = simLives.n;
+  const dotAt = new THREE.Vector3();
   for (;;) { // ends: something in play qualifies
     birth = drawBirth();
     tries++;
     const c = birth.country, w = c.wealth * (birth.unit?.ratio ?? 1);
     if (w >= target) break;
-    lives++;
+    simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
     sim.sum += w; sim.rated++;
     tally.set(c, (tally.get(c) ?? 0) + 1);
+    const la = (birth.lat * Math.PI) / 180, lo = (birth.lon * Math.PI) / 180;
+    dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
+  }
+  // darts for the most recent of them (a dart each for hundreds of thousands would bury the globe)
+  globe.updateMatrixWorld(true);
+  for (let i = Math.max(first, simLives.n - SIM_DARTS); i < simLives.n; i++) {
+    const res = simRecord(i);
+    const dart = makeDart();
+    globe.add(dart);
+    dart.position.copy(res.p);
+    dart.lookAt(rainTarget.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.5));
+    dart.translateZ(0.03);
+    dart.userData.size = 0.42;
+    dart.userData.res = res;
+    keepDart(dart);
   }
   throwDart(null, { birth, tries, beat: name });
 }

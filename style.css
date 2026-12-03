@@ -228,6 +228,8 @@ html, body {
 .tally li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tally li b { font-weight: 600; color: var(--amber); font-variant-numeric: tabular-nums; }
 .tally li.fresh { animation: flash 0.9s ease; }
+.tally li.more { display: block; text-align: center; color: var(--dim); font-size: 12px; padding: 8px 0 2px; cursor: default; }
+.tally ol[data-mode="history"] li.more:hover { background: none; }
 @keyframes flash { from { background: rgba(255, 181, 71, 0.28); } to { background: transparent; } }
 
 .hint {
