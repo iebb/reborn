@@ -165,7 +165,7 @@ const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = 
 // Every landing is named after a city, not a region. Each country's candidates are its cities of 100,000+ people
 // (the 1,000 largest at most; a country with fewer than five such cities fills up with its next largest), and a
 // landing belongs to the nearest candidate in its country. Runs once the grid and the city list are loaded.
-const CITY_MIN = 100000, CITY_MAX = 1000, CITY_FLOOR = 5;
+const CITY_MIN = 100000, CITY_MAX = 3000, CITY_FLOOR = 5, CITY_ALONE_KM = 200;
 const CITY_STATES = new Set(['SG', 'HK', 'MO', 'MC', 'GI', 'VA']); // Singapore, Hong Kong, Macao, Monaco, Gibraltar, Vatican
 const CITY_PROVINCES = { CN: new Set(['Shanghai', 'Beijing', 'Tianjin']) }; // provinces that are a single city
 const CITY_STATE_NAME = { MO: 'Macau', VA: 'Vatican City' }; // where the city's listed name differs from the country's
@@ -210,10 +210,19 @@ function buildCityPlaces() {
       if (own) list.splice(0, list.length, own);
     }
     const chosen = [];
+    const regionPop = new Map(); // people per first-level division
+    for (const ru of country.units) { const key = ru.parent ?? ru.name ?? ''; regionPop.set(key, (regionPop.get(key) ?? 0) + ru.pop); }
     const single = CITY_STATES.has(country.iso); // a country that is one city gets exactly one
     for (const { c, u } of list) {
-      if (chosen.length >= (single ? 1 : CITY_MAX) || (c[3] < CITY_MIN && chosen.length >= CITY_FLOOR)) break;
+      if (chosen.length >= (single ? 1 : CITY_MAX)) break;
       const kLon = 111.2 * Math.cos((c[2] * Math.PI) / 180);
+      if (c[3] < CITY_MIN && chosen.length >= CITY_FLOOR) {
+        // A smaller town still counts as a city when it stands alone (no city of its country within 200 km) or
+        // holds a tenth of its region's people (its province, or the whole country where that is not split up).
+        const alone = !chosen.some((p) => Math.hypot((p.city[1] - c[1]) * kLon, (p.city[2] - c[2]) * 111.2) < CITY_ALONE_KM);
+        const region = u ? regionPop.get(u.parent ?? u.name ?? '') : country.gridPop;
+        if (!alone && !(c[3] >= 0.1 * (region ?? Infinity))) continue;
+      }
       // skip a place sitting inside a much bigger city (a borough listed as a city of its own)
       const shadowed = chosen.some((p) => p.city[3] >= 3 * c[3]
         && Math.hypot((p.city[1] - c[1]) * kLon, (p.city[2] - c[2]) * 111.2) <= 3 + 3 * Math.sqrt(p.city[3] / 1e6));
