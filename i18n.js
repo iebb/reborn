@@ -51,6 +51,7 @@
       beatPct: 'Beat {pct}',
       rollHere: 'Roll until you land here', hereLine: 'Landed in {city} on try {tries}', notInPlay: 'That city is not in play',
       colPpp: 'PPP', wagePpp: 'Wage at US prices (PPP)',
+      atSea: 'At sea', seaTitle: 'Births at sea', seaAbout: 'Babies born aboard ships and boats: about {n} a year, a rough estimate. They land on the open ocean.', seaToggle: 'Include births at sea',
       cBirths: 'Birth numbers: UN World Population Prospects 2024 via', cWorld: '{n} births worldwide',
       cPop: 'Where people live', cBounds: 'Boundaries', cCities: 'Cities', cEcon: 'Economy',
       cImagery: 'Close-up imagery', cFlags: 'Flags',
@@ -98,6 +99,7 @@
       beatPct: '胜过 {pct}',
       rollHere: '抽到落在这里为止', hereLine: '第 {tries} 次落在了{city}', notInPlay: '该城市不在当前范围内',
       colPpp: '购买力', wagePpp: '按购买力计算的工资（PPP）',
+      atSea: '海上', seaTitle: '海上出生', seaAbout: '在船上出生的婴儿：每年约 {n} 个（粗略估计）。落点在公海上。', seaToggle: '包括海上出生',
       cBirths: '出生数据：联合国《世界人口展望 2024》，来自', cWorld: '全球 {n} 人出生',
       cPop: '人口分布', cBounds: '边界', cCities: '城市', cEcon: '经济',
       cImagery: '近景影像', cFlags: '旗帜',
@@ -145,6 +147,7 @@
       beatPct: '勝過 {pct}',
       rollHere: '抽到落在這裡為止', hereLine: '第 {tries} 次落在了{city}', notInPlay: '該城市不在目前範圍內',
       colPpp: '購買力', wagePpp: '按購買力計算的薪資（PPP）',
+      atSea: '海上', seaTitle: '海上出生', seaAbout: '在船上出生的嬰兒：每年約 {n} 個（粗略估計）。落點在公海上。', seaToggle: '包括海上出生',
       cBirths: '出生資料：聯合國《世界人口展望 2024》，來自', cWorld: '全球 {n} 人出生',
       cPop: '人口分布', cBounds: '邊界', cCities: '城市', cEcon: '經濟',
       cImagery: '近景影像', cFlags: '旗幟',
@@ -191,6 +194,7 @@
       beatPct: '{pct}に勝利',
       rollHere: 'ここに着地するまで引く', hereLine: '{tries}回目で{city}に着地', notInPlay: 'その都市は対象外です',
       colPpp: '購買力', wagePpp: '購買力換算の賃金（PPP）',
+      atSea: '海上', seaTitle: '海上での出生', seaAbout: '船の上で生まれる赤ちゃん：年に約{n}人（大まかな推定）。落下地点は外洋です。', seaToggle: '海上での出生を含める',
       cBirths: '出生数：国連 世界人口推計 2024（出典', cWorld: '世界の出生数 {n}',
       cPop: '人口分布', cBounds: '境界', cCities: '都市', cEcon: '経済',
       cImagery: '近景画像', cFlags: '国旗',
@@ -237,6 +241,7 @@
       beatPct: '{pct}보다 위',
       rollHere: '이곳에 떨어질 때까지', hereLine: '{tries}번째에 {city}에 착지', notInPlay: '그 도시는 대상에 없습니다',
       colPpp: '구매력', wagePpp: '구매력 기준 임금(PPP)',
+      atSea: '바다 위', seaTitle: '바다에서의 출생', seaAbout: '배 위에서 태어나는 아기: 한 해 약 {n}명(대략적인 추정). 착지점은 바다 한가운데입니다.', seaToggle: '바다에서의 출생 포함',
       cBirths: '출생 통계: 유엔 세계인구전망 2024, 출처', cWorld: '전 세계 출생 {n}명',
       cPop: '인구 분포', cBounds: '경계', cCities: '도시', cEcon: '경제',
       cImagery: '근접 영상', cFlags: '국기',
@@ -284,6 +289,7 @@
       beatPct: 'Superas al {pct}',
       rollHere: 'Tirar hasta caer aquí', hereLine: 'Caíste en {city} en el intento {tries}', notInPlay: 'Esa ciudad no está en juego',
       colPpp: 'PPA', wagePpp: 'Salario a precios de EE. UU. (PPA)',
+      atSea: 'En el mar', seaTitle: 'Nacimientos en el mar', seaAbout: 'Bebés nacidos a bordo de barcos: unos {n} al año, una estimación aproximada. Caen en mar abierto.', seaToggle: 'Incluir nacimientos en el mar',
       cBirths: 'Nacimientos: Perspectivas de la Población Mundial 2024 (ONU) vía', cWorld: '{n} nacimientos en el mundo',
       cPop: 'Dónde vive la gente', cBounds: 'Fronteras', cCities: 'Ciudades', cEcon: 'Economía',
       cImagery: 'Imágenes de cerca', cFlags: 'Banderas',
@@ -331,6 +337,7 @@
       beatPct: 'Mieux que {pct}',
       rollHere: 'Relancer jusqu\'à tomber ici', hereLine: 'Tombé à {city} au {tries}ᵉ essai', notInPlay: 'Cette ville n\'est pas en jeu',
       colPpp: 'PPA', wagePpp: 'Salaire aux prix américains (PPA)',
+      atSea: 'En mer', seaTitle: 'Naissances en mer', seaAbout: 'Bébés nés à bord de navires : environ {n} par an, une estimation grossière. Ils tombent en pleine mer.', seaToggle: 'Inclure les naissances en mer',
       cBirths: 'Naissances : Perspectives de la population mondiale 2024 (ONU) via', cWorld: '{n} naissances dans le monde',
       cPop: 'Répartition de la population', cBounds: 'Frontières', cCities: 'Villes', cEcon: 'Économie',
       cImagery: 'Imagerie rapprochée', cFlags: 'Drapeaux',
@@ -378,6 +385,7 @@
       beatPct: 'Besser als {pct}',
       rollHere: 'Würfeln bis hier gelandet', hereLine: 'Im {tries}. Versuch in {city} gelandet', notInPlay: 'Diese Stadt ist nicht im Spiel',
       colPpp: 'KKP', wagePpp: 'Lohn zu US-Preisen (KKP)',
+      atSea: 'Auf See', seaTitle: 'Geburten auf See', seaAbout: 'Babys, die an Bord von Schiffen geboren werden: etwa {n} im Jahr, grob geschätzt. Sie landen auf offener See.', seaToggle: 'Geburten auf See einbeziehen',
       cBirths: 'Geburtenzahlen: UN World Population Prospects 2024 über', cWorld: '{n} Geburten weltweit',
       cPop: 'Bevölkerungsverteilung', cBounds: 'Grenzen', cCities: 'Städte', cEcon: 'Wirtschaft',
       cImagery: 'Nahaufnahmen', cFlags: 'Flaggen',
@@ -425,6 +433,7 @@
       beatPct: 'Supera {pct}',
       rollHere: 'Rolar até cair aqui', hereLine: 'Caiu em {city} na tentativa {tries}', notInPlay: 'Essa cidade não está em jogo',
       colPpp: 'PPC', wagePpp: 'Salário a preços dos EUA (PPC)',
+      atSea: 'No mar', seaTitle: 'Nascimentos no mar', seaAbout: 'Bebês nascidos a bordo de navios: cerca de {n} por ano, uma estimativa aproximada. Caem em alto-mar.', seaToggle: 'Incluir nascimentos no mar',
       cBirths: 'Nascimentos: Perspectivas da População Mundial 2024 (ONU) via', cWorld: '{n} nascimentos no mundo',
       cPop: 'Onde as pessoas vivem', cBounds: 'Fronteiras', cCities: 'Cidades', cEcon: 'Economia',
       cImagery: 'Imagens de perto', cFlags: 'Bandeiras',
@@ -472,6 +481,7 @@
       beatPct: 'Лучше, чем у {pct}',
       rollHere: 'Бросать, пока не попадёте сюда', hereLine: 'Попытка {tries}: попадание — {city}', notInPlay: 'Этот город не участвует',
       colPpp: 'ППС', wagePpp: 'Зарплата в ценах США (ППС)',
+      atSea: 'В море', seaTitle: 'Рождения в море', seaAbout: 'Дети, родившиеся на борту судов: около {n} в год, грубая оценка. Они попадают в открытое море.', seaToggle: 'Учитывать рождения в море',
       cBirths: 'Рождаемость: «Мировые демографические перспективы — 2024» ООН, источник —', cWorld: 'рождений в мире: {n}',
       cPop: 'Расселение', cBounds: 'Границы', cCities: 'Города', cEcon: 'Экономика',
       cImagery: 'Снимки вблизи', cFlags: 'Флаги',
@@ -508,6 +518,7 @@
   try { regionNames = new Intl.DisplayNames([lang], { type: 'region' }); } catch { /* old browser */ }
   // Country name in the interface language (English keeps the names used in the birth table).
   const country = (c) => {
+    if (c.sea) return t('atSea');
     if (lang === 'en' || !regionNames) return c.name;
     try { const n = regionNames.of(c.iso); return n && n !== c.iso ? n : c.name; } catch { return c.name; }
   };

@@ -643,6 +643,7 @@ kbd {
 .settings-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--dim); }
 .set-summary { text-align: center; color: var(--ink) !important; }
 .set-row { display: flex; gap: 8px; align-items: center; }
+.set-check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .set-row button, .drawbar button {
   font: 600 13px var(--sans);
   color: var(--ink);

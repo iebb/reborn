@@ -32,6 +32,11 @@ const cumulative = [];
   for (const c of countries) cumulative.push((acc += c.births));
 }
 countries.forEach((c, i) => (c.rank = i + 1));
+// Births at sea (an option in the settings): babies born aboard migrant boats, cruise ships, ferries and fishing
+// boats. No one counts them; about 500 a year is a rough estimate. They are an extra entry after the countries.
+const SEA = { name: 'At sea', iso: 'SEA', births: 500, sea: true };
+countries.push(SEA);
+SEA.rank = countries.length;
 
 function pickCountry() {
   const r = Math.random() * total;
@@ -450,16 +455,17 @@ function normaliseRatios() {
 // ───────────────────────── settings: which cities are in play ─────────────────────────
 // Excluded countries, and an optional area drawn on the globe (only cities inside it can come up).
 const SETTINGS_KEY = 'reborn-settings';
-const settings = { banned: new Set(), area: null };
+const settings = { banned: new Set(), area: null, sea: false };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
   if (saved) {
     settings.banned = new Set(saved.banned ?? []);
     settings.area = Array.isArray(saved.area) && saved.area.length >= 3 ? saved.area : null;
+    settings.sea = !!saved.sea;
   }
 } catch { /* storage blocked or corrupt: start clean */ }
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ banned: [...settings.banned], area: settings.area })); } catch { /* storage blocked */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ banned: [...settings.banned], area: settings.area, sea: settings.sea })); } catch { /* storage blocked */ }
 }
 // A drawn ring as a polygon whose inside is the smaller side, whichever way round it was drawn.
 function areaGeo(ring) {
@@ -487,7 +493,7 @@ function rebuildPool() {
   }
   if (!area) {
     for (const c of countries) {
-      if (withCities.has(c) || settings.banned.has(c.iso)) continue;
+      if (withCities.has(c) || settings.banned.has(c.iso) || (c.sea && !settings.sea)) continue;
       acc += c.births;
       items.push(c); cum.push(acc);
     }
@@ -520,6 +526,7 @@ function drawBirth() {
   return it ? birthFrom(it) : null;
 }
 function birthFrom(it) {
+  if (it.sea) return { country: it, unit: null, ...seaPoint() };
   if (!it.city) { // a country without a city list: its one settlement, if it has one
     const lone = LONE_CITY[it.iso];
     if (lone && !it.units) return { country: it, unit: null, lon: lone[1] + (Math.random() - 0.5) * 0.02, lat: lone[2] + (Math.random() - 0.5) * 0.02 };
@@ -534,6 +541,26 @@ function birthFrom(it) {
     lon: -180 + ((x + Math.random()) * 360) / grid.w,
     lat: 90 - ((y + Math.random()) * 180) / grid.h,
   };
+}
+
+// A spot on the open sea: a grid square outside every country, away from the polar ice, the Caspian and lakes.
+let seaCells = null, landGeo = null;
+function seaPoint() {
+  const { w, h, ids } = grid;
+  if (!seaCells) {
+    const list = [];
+    for (let y = Math.round((90 - 70) * 10); y < Math.round((90 + 60) * 10); y++) for (let x = 0; x < w; x++) if (!ids[y * w + x]) list.push(y * w + x);
+    seaCells = Uint32Array.from(list);
+  }
+  for (let i = 0; i < 200; i++) {
+    const cell = seaCells[(Math.random() * seaCells.length) | 0], x = cell % w, y = (cell / w) | 0;
+    const lon = -180 + ((x + Math.random()) * 360) / w, lat = 90 - ((y + Math.random()) * 180) / h;
+    if (Math.random() > Math.cos((lat * Math.PI) / 180)) continue; // squares shrink towards the poles
+    if (lon > 46 && lon < 55.5 && lat > 36 && lat < 47.5) continue; // the Caspian
+    if (landGeo && d3.geoContains(landGeo, [lon, lat])) continue; // a lake inside a country
+    return { lon, lat };
+  }
+  return { lon: -30 + Math.random() * 10, lat: -10 + Math.random() * 20 }; // mid-Atlantic
 }
 
 // Where in the country is this birth? Weighted by where people actually live.
@@ -1684,7 +1711,7 @@ async function wikiUrl(city, country) {
 
 // Sharing: opens X's own compose window with the text filled in; nothing is posted without the user.
 const SITE_URL = 'https://reborn.ieb.app';
-const flagEmoji = (iso) => String.fromCodePoint(...[...iso].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
+const flagEmoji = (iso) => iso === 'SEA' ? '🌊' : String.fromCodePoint(...[...iso].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
 const placeText = (res) => `${flagEmoji(res.country.iso)} ${res.title}${res.where ? `, ${res.where.replace(' · ', ', ')}` : ''}`;
 const shareUrl = (text) => `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE_URL)}`;
 
@@ -2131,7 +2158,7 @@ function rollUntilBetter(target, name, place = null) {
     const index = simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
-    sim.sum += w / c.pf; sim.rated++;
+    if (w != null) { sim.sum += w / c.pf; sim.rated++; }
     tally.set(c, (tally.get(c) ?? 0) + 1);
     const la = (birth.lat * Math.PI) / 180, lo = (birth.lon * Math.PI) / 180;
     dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
@@ -2238,13 +2265,15 @@ function refreshSettings() {
     ? tr('inPlay', { n: fmt(pool.cities), pct: fmt(pool.share * 100, pool.share < 0.1 ? 2 : 1) }) : tr('noneInPlay');
   $('area-clear').hidden = !settings.area;
   $('ban-clear').disabled = !settings.banned.size;
+  $('sea-toggle').checked = settings.sea;
+  $('sea-about').textContent = tr('seaAbout', { n: fmt(SEA.births) });
 }
 function renderBanList() {
   const q = $('ban-search').value.trim().toLowerCase();
   const list = $('ban-list');
   list.textContent = '';
   // excluded ones first, then by births
-  const order = countries.slice().sort((a, b) => settings.banned.has(b.iso) - settings.banned.has(a.iso) || a.rank - b.rank);
+  const order = countries.filter((c) => !c.sea).sort((a, b) => settings.banned.has(b.iso) - settings.banned.has(a.iso) || a.rank - b.rank);
   for (const c of order) {
     const name = cName(c);
     if (q && !name.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) continue;
@@ -2273,6 +2302,7 @@ $('settings-open').addEventListener('click', openSettings);
 $('settings-close').addEventListener('click', () => { $('settings').hidden = true; });
 $('ban-search').addEventListener('input', renderBanList);
 $('ban-clear').addEventListener('click', () => { settings.banned.clear(); saveSettings(); rebuildPool(); renderBanList(); refreshSettings(); });
+$('sea-toggle').addEventListener('change', () => { settings.sea = $('sea-toggle').checked; saveSettings(); rebuildPool(); refreshSettings(); });
 $('area-clear').addEventListener('click', () => { settings.area = null; saveSettings(); rebuildPool(); refreshSettings(); redrawOverlay(); });
 $('area-draw').addEventListener('click', startDrawing);
 
@@ -2606,6 +2636,7 @@ async function boot() {
 
   const features = new Map(topojson.feature(atlas, atlas.objects.countries).features.map((f) => [f.properties.name, f]));
   for (const c of countries) if (c.shape) c.feature = features.get(c.shape);
+  landGeo = topojson.merge(atlas, atlas.objects.countries.geometries);
 
   const earth = new THREE.Mesh(
     new THREE.SphereGeometry(1, 96, 64),
