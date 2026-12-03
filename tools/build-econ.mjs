@@ -52,7 +52,11 @@ for (const [iso, [gdp, share]] of Object.entries(MANUAL)) {
   out[iso] = { ...out[iso], gdp, hh: Math.round(gdp * share), est: 2 };
 }
 // Micro-states whose GDP is mostly commuter and corporate output: rough household share instead of the income-band median.
-const SHARE_FIX = { MC: 20, LI: 25 };
+// Monaco: no official household accounts. Built up from housing (about 35 m2 a person at the 2025 market rent of
+// ~EUR 125/m2/month per Savills, discounted for the state-subsidised Monegasque sector: roughly $40,000 a person)
+// plus non-housing spending somewhat above Switzerland's ~$42,000, residents being far wealthier (~$55,000):
+// about $95,000, a third of GDP. A judgement call, not a measured figure.
+const SHARE_FIX = { MC: 33, LI: 25 };
 for (const [iso, share] of Object.entries(SHARE_FIX)) {
   const e = out[iso];
   if (e?.gdp != null && e.hhShare == null) { e.hh = +(e.gdp * share / 100).toPrecision(4); e.est = 2; }

@@ -811,8 +811,8 @@ function showCard(res) {
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
   const rough = local || c.econ.est ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [local ? 'Household spending here' : 'Household spending', res.wealth != null ? `${rough}${usd(res.wealth)} a person` : 'n/a'],
-    local ? [`${c.name} average`, `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)} a person`]
+    [local ? 'Spending here' : 'Spending', res.wealth != null ? `${rough}${usd(res.wealth)}` : 'n/a'],
+    local ? [`${c.name} average`, `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)}`]
       : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
     [local ? 'GDP per person here' : 'GDP per person', e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : 'n/a'],
   );
@@ -824,7 +824,7 @@ function showCard(res) {
     unit?.name ? [`All of ${c.name}`, `${fmt(c.births)} births`] : ['Rank by births', `#${c.rank} of ${countries.length}`],
   );
   $('card-brief').textContent = [
-    res.wealth != null && `${rough}${usd(res.wealth)} spent per person`,
+    res.wealth != null && `${rough}${usd(res.wealth)}`,
     e.life != null && `${e.life.toFixed(0)} yrs life expectancy`,
     res.city && (res.city.km < 8 ? `in ${res.city.name}` : `near ${res.city.name}`),
   ].filter(Boolean).join(' · ');
@@ -870,15 +870,15 @@ function focusResult(res) {
   camTarget = zoomDist(res);
 }
 
-function pullButton(el, label, res, detail) {
+function pullButton(el, label, res, detail, name) {
   el.hidden = !res;
   if (!res) return;
   el.dataset.tier = res.tier?.key ?? 'none';
   el.textContent = '';
   const k = document.createElement('small'); k.textContent = label;
-  const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${res.title}`;
+  const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${name ?? res.title}`;
   t.title = [res.title, res.where.replace(' · ', ', ')].filter(Boolean).join(', ');
-  const d = document.createElement('em'); d.textContent = [res.unit?.parent && res.unit.parent !== res.title && res.unit.parent, detail].filter(Boolean).join(' · ');
+  const d = document.createElement('em'); d.textContent = [!name && res.unit?.parent && res.unit.parent !== res.title && res.unit.parent, detail].filter(Boolean).join(' · ');
   el.append(k, t, d);
   el.onclick = () => { if (!flight && !busy) focusResult(res); };
 }
@@ -899,12 +899,12 @@ function renderStats(latest) {
   }
   const rated = results.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
-  const rarest = results.reduce((b, r) => (!b || r.share < b.share ? r : b), null);
-  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)} spent per person`);
-  pullButton($('rare-pull'), 'Rarest spot', rarest, rarest && oneInText(rarest.share));
+  const rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
+  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
+  pullButton($('rare-pull'), 'Rarest country', rarest, rarest && oneInText(rarest.country.births / total), rarest?.country.name);
   const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
   $('avg-line').textContent = rated.length
-    ? `Your average household spending: ${usd(avg)} per person · all newborns: ${usd(worldWealth)}` : '';
+    ? `Your average: ${usd(avg)} · all newborns: ${usd(worldWealth)}` : '';
 
   const list = $('tally-list');
   list.textContent = '';
@@ -969,7 +969,7 @@ function showGacha(pulls) {
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   const counts = TIERS.map((t) => [t.key, pulls.filter((r) => r.tier === t).length]).filter(([, n]) => n).map(([k, n]) => `${n}× ${k}`);
   $('gacha-summary').textContent = best
-    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)} household spending per person.  ${counts.join(' · ')}`
+    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)}.  ${counts.join(' · ')}`
     : counts.join(' · ');
   $('gacha').hidden = false;
 }
