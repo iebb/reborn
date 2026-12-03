@@ -167,6 +167,7 @@ const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = 
 // landing belongs to the nearest candidate in its country. Runs once the grid and the city list are loaded.
 const CITY_MIN = 100000, CITY_MAX = 1000, CITY_FLOOR = 5;
 const CITY_STATES = new Set(['SG', 'HK', 'MO', 'MC', 'GI', 'VA']); // Singapore, Hong Kong, Macao, Monaco, Gibraltar, Vatican
+const CITY_PROVINCES = { CN: new Set(['Shanghai', 'Beijing', 'Tianjin']) }; // provinces that are a single city
 const CITY_STATE_NAME = { MO: 'Macau', VA: 'Vatican City' }; // where the city's listed name differs from the country's
 // Their residents, since the population grid's border squares pull in the neighbours (Hong Kong was counting part
 // of Shenzhen). Rounded official figures.
@@ -217,6 +218,9 @@ function buildCityPlaces() {
       const shadowed = chosen.some((p) => p.city[3] >= 3 * c[3]
         && Math.hypot((p.city[1] - c[1]) * kLon, (p.city[2] - c[2]) * 111.2) <= 3 + 3 * Math.sqrt(p.city[3] / 1e6));
       if (shadowed) continue;
+      // a district of a city that is its own province (Baoshan and Songjiang in Shanghai) is that city
+      const prov = c[5] ?? u?.parent ?? u?.name;
+      if (CITY_PROVINCES[country.iso]?.has(prov) && plainName(c[0]) !== plainName(prov)) continue;
       const province = single ? null : c[5] ?? u?.parent ?? u?.name ?? null; // first-level division the city sits in
       const place = {
         pid: places.length, name: c[0], native: c[4] ?? null, parent: province, country, city: c,
@@ -226,30 +230,56 @@ function buildCityPlaces() {
       chosen.push(place);
     }
     if (single && chosen[0] && CITY_STATE_POP[country.iso]) chosen[0].shownPop = CITY_STATE_POP[country.iso];
-    const n = chosen.length;
-    const lons = Float32Array.from(chosen, (p) => p.city[1]), lats = Float32Array.from(chosen, (p) => p.city[2]);
-    for (const u of country.units) {
-      for (let k = u.a; k < u.b; k++) {
-        const cell = cells[k], x = cell % w, y = (cell / w) | 0;
-        const lon = -180 + (x + 0.5) * (360 / w), lat = 90 - (y + 0.5) * (180 / h);
-        const cosLat = Math.cos((lat * Math.PI) / 180);
-        let best = 0, bestD = Infinity;
-        for (let i = 0; i < n; i++) {
-          let dl = Math.abs(lons[i] - lon);
-          if (dl > 180) dl = 360 - dl;
-          const dx = dl * cosLat, dy = lats[i] - lat, d = dx * dx + dy * dy;
-          if (d < bestD) { bestD = d; best = i; }
+    // Each populated cell goes to the nearest city. Where cities crowd together, one can be left with almost
+    // nothing (Chigasaki, squeezed between its neighbours, kept a sliver of coast): a city whose area holds under
+    // 40% of its own population (judged on at most 400,000, since listed figures for big cities are whole metro
+    // areas) is dropped and its cells shared out again among the rest.
+    let active = chosen;
+    for (let pass = 0; ; pass++) {
+      for (const p of active) { p.pop = 0; p.ratio = 0; p.x0 = w; p.y0 = h; p.x1 = 0; p.y1 = 0; }
+      const n = active.length;
+      const lons = Float32Array.from(active, (p) => p.city[1]), lats = Float32Array.from(active, (p) => p.city[2]);
+      for (const u of country.units) {
+        for (let k = u.a; k < u.b; k++) {
+          const cell = cells[k], x = cell % w, y = (cell / w) | 0;
+          const lon = -180 + (x + 0.5) * (360 / w), lat = 90 - (y + 0.5) * (180 / h);
+          const cosLat = Math.cos((lat * Math.PI) / 180);
+          let best = 0, bestD = Infinity;
+          for (let i = 0; i < n; i++) {
+            let dl = Math.abs(lons[i] - lon);
+            if (dl > 180) dl = 360 - dl;
+            const dx = dl * cosLat, dy = lats[i] - lat, d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = i; }
+          }
+          const p = active[best], people = cum[k] - (k > u.a ? cum[k - 1] : 0);
+          p.pop += people;
+          p.ratio += people * u.ratio;
+          if (x < p.x0) p.x0 = x;
+          if (x > p.x1) p.x1 = x;
+          if (y < p.y0) p.y0 = y;
+          if (y > p.y1) p.y1 = y;
+          pidK[k] = p.pid;
+          pid[cell] = p.pid;
         }
-        const p = chosen[best], people = cum[k] - (k > u.a ? cum[k - 1] : 0);
-        p.pop += people;
-        p.ratio += people * u.ratio;
-        if (x < p.x0) p.x0 = x;
-        if (x > p.x1) p.x1 = x;
-        if (y < p.y0) p.y0 = y;
-        if (y > p.y1) p.y1 = y;
-        pidK[k] = p.pid;
-        pid[cell] = p.pid;
       }
+      const starved = single || pass >= 8 ? [] : active.filter((p) => p.pop < 0.4 * Math.min(p.city[3], 400000));
+      if (!starved.length || active.length < 2) break;
+      // of a starved city and its nearest neighbour, the smaller one goes (so a capital crowded by its suburbs
+      // keeps its name, and a borough beside its city does not)
+      const out = new Set();
+      for (const p of starved) {
+        const kLon = Math.cos((p.city[2] * Math.PI) / 180);
+        let near = null, bestD = Infinity;
+        for (const q of active) {
+          if (q === p || out.has(q)) continue;
+          const d = ((q.city[1] - p.city[1]) * kLon) ** 2 + (q.city[2] - p.city[2]) ** 2;
+          if (d < bestD) { bestD = d; near = q; }
+        }
+        if (near) out.add(near.city[3] < p.city[3] ? near : p);
+      }
+      if (!out.size) break;
+      for (const p of out) { p.pop = 0; p.ratio = 0; }
+      active = active.filter((p) => !out.has(p));
     }
     for (const p of chosen) {
       // the local factor is the regional GDP ratio as measured, with no compression or cap
