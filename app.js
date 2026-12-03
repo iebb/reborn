@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 const { t: tr, parts: trParts, country: cName, lang: LANG } = window.I18N;
 const NUM_LOCALE = { 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }[LANG] ?? LANG;
 const fmt = (n, digits) => n.toLocaleString(NUM_LOCALE, digits == null ? undefined : { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const shortFmt = new Intl.NumberFormat(NUM_LOCALE, { notation: 'compact', maximumSignificantDigits: 2 });
 const compactFmt = new Intl.NumberFormat(NUM_LOCALE, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 });
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Phones and small tablets: lighter textures, and the globe sits higher to leave room for the card.
@@ -1167,8 +1168,11 @@ function renderStats(latest) {
     const chip = document.createElement('span');
     chip.dataset.tier = t.key;
     chip.className = n ? 'on' : '';
-    chip.textContent = `${t.key} ${n}`;
-    chip.title = `${tr(`tier_${t.key}`)} (${starsOf(t)})`;
+    const key = document.createElement('b'), num = document.createElement('i');
+    key.textContent = t.key;
+    num.textContent = n >= 1000 ? shortFmt.format(n) : n; // 1,377 → 1.4K: the exact count is in the tooltip
+    chip.replaceChildren(key, num);
+    chip.title = `${tr(`tier_${t.key}`)} (${starsOf(t)}): ${fmt(n)}`;
     row.append(chip);
   }
   const rated = results.filter((r) => r.wealth != null);
@@ -1177,8 +1181,12 @@ function renderStats(latest) {
   pullButton($('best-pull'), tr('bestLife'), best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
   pullButton($('rare-pull'), tr('rarestCountry'), rarest, rarest && oneInText(rarest.country.births / total), rarest && cName(rarest.country));
   const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
-  $('avg-line').textContent = rated.length
-    ? tr('avgLine', { you: usd(avg), world: usd(worldWealth) }) : '';
+  // "Your average: $5,204 · all newborns: $5,333", one part per line
+  $('avg-line').replaceChildren(...(rated.length ? tr('avgLine', { you: usd(avg), world: usd(worldWealth) }).split(' · ') : []).map((part) => {
+    const row = document.createElement('span');
+    row.textContent = part.charAt(0).toUpperCase() + part.slice(1);
+    return row;
+  }));
 
   renderList(latest);
 }
@@ -1204,9 +1212,9 @@ function renderList(latest) {
       li.className = r === shown ? 'current' : r === latest ? 'fresh' : '';
       li.tabIndex = 0;
       li.setAttribute('role', 'button');
-      li.title = [r.title, r.native, r.where.replace(' · ', ', ')].filter(Boolean).join(', ');
+      li.title = `#${r.n} · ${[r.title, r.native, r.where.replace(' · ', ', ')].filter(Boolean).join(', ')}`;
       const f = document.createElement('span'); f.append(flagImg(r.country.iso));
-      const nm = document.createElement('span'); nm.textContent = `#${r.n} ${r.title}`;
+      const nm = document.createElement('span'); nm.textContent = r.title;
       const b = document.createElement('b'); b.textContent = r.wealth != null ? usd(r.wealth) : starsOf(r.tier);
       li.append(f, nm, b);
       const go = () => { if (!flight && !busy) { $('tally').classList.remove('open'); focusResult(r); } };
