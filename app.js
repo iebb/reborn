@@ -920,8 +920,8 @@ const ECON = window.ECON_DATA ?? {};
 // Rarity of a pull = how rich the country is (household spending per person, nominal US dollars),
 // against fixed dollar cut-offs, so the same spending level always earns the same stars.
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 40000 },
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 20000 },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 60000 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 25000 },
   { key: 'SR', stars: 3, color: '#b88cff', min: 8000 },
   { key: 'R', stars: 2, color: '#5fb0ff', min: 2500 },
   { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
