@@ -1,4 +1,5 @@
-"""Builds data/cities.json: [name, lon, lat, population, native name?] for every city over 15,000 people.
+"""Builds data/cities.json: {admin1: [names], cities: [[name, lon, lat, population, native name or "", admin1 index or -1]]}
+for every city over 15,000 people. Sections of a city (GeoNames class PPLX: wards, boroughs) are left out.
 
 The native name is added where the country's main language is not written in Latin script (東京, القاهرة, Москва).
 
@@ -15,6 +16,8 @@ import unicodedata
 cities = {}
 for line in open(sys.argv[1], encoding='utf8'):
     f = line.rstrip('\n').split('\t')
+    if f[7] == 'PPLX':  # a section of a populated place, not a city
+        continue
     cities[f[0]] = dict(name=f[1], lon=round(float(f[5]), 3), lat=round(float(f[4]), 3), pop=int(f[14]), cc=f[8], a1=f[10])
 
 
@@ -78,8 +81,21 @@ if len(sys.argv) > 3:
         cities[gid]['native'] = name
         n_native += 1
 
-rows = [[c['name'], c['lon'], c['lat'], c['pop']] + ([c['native']] if c.get('native') else []) for c in cities.values()]
+# first-level division (state, province, prefecture) of each city, as an index into a shared list
+a1_name = {}
+if len(sys.argv) > 4:
+    for line in open(sys.argv[4], encoding='utf8'):
+        f = line.rstrip('\n').split('\t')
+        a1_name[f[0]] = f[1]
+admin1, a1_index = [], {}
+rows = []
+for c in cities.values():
+    name = a1_name.get(f"{c['cc']}.{c['a1']}")
+    if name is not None and name not in a1_index:
+        a1_index[name] = len(admin1)
+        admin1.append(name)
+    rows.append([c['name'], c['lon'], c['lat'], c['pop'], c.get('native', ''), a1_index.get(name, -1)])
 rows.sort(key=lambda r: -r[3])
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'cities.json')
-json.dump(rows, open(out, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+json.dump(dict(admin1=admin1, cities=rows), open(out, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'cities,', n_native, 'with a native-script name; largest:', rows[:6])

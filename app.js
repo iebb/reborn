@@ -101,7 +101,7 @@ async function readRaster(url) {
 
 // Plain place names: "Osaka Prefecture" → "Osaka", "Lagos State" → "Lagos", "Suwon-si" → "Suwon".
 // A name that would be left as a bare direction ("Central Province"), a country's name or a stub is kept whole.
-const NAME_SUFFIX = /(\s+(prefecture|state|province|voivodeship|oblast|krai|governorate|county|department)|-(si|gun|gu))$/i;
+const NAME_SUFFIX = /(\s+(prefecture|state|province|voivodeship|oblast|krai|governorate|county|department|region)|-(si|gun|gu|do))$/i;
 const BARE = /^(north|south|east|west|central|northern|southern|eastern|western|upper|lower|capital|federal|free|lake|river|rivers|plateau|coast|maritime)(\s|-|$)/i;
 const COUNTRY_NAMES = new Set(countries.map((c) => c.name));
 function simpleName(name) {
@@ -161,61 +161,84 @@ const plainName = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 
 const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = /[区區구]$/;
 
-function mergeCityDistricts() {
-  const groups = new Map();
-  for (const u of grid.units) {
-    if (!u.parent || !u.country || u.pop <= 0) continue; // only district-level choices
-    const lon = -180 + ((u.x0 + u.x1 + 1) / 2) * (360 / grid.w), lat = 90 - ((u.y0 + u.y1 + 1) / 2) * (180 / grid.h);
-    const kLat = 111.2, kLon = 111.2 * Math.cos((lat * Math.PI) / 180);
-    const mine = plainName(u.name);
-    let ward = WARD_NAME.test(u.name); // named as a part of a city: -gu, -ku, District
-    const near = [];
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const c of cityBuckets.get((Math.floor(lon) + dx) * 1000 + Math.floor(lat) + dy) ?? []) {
-          const km = Math.hypot((c[1] - lon) * kLon, (c[2] - lat) * kLat);
-          if (km <= 45) near.push([c, km]);
+// Every landing is named after a city, not a region. Each country's candidates are its cities of 100,000+ people
+// (the 200 largest at most; a country with fewer than five such cities fills up with its next largest), and a
+// landing belongs to the nearest candidate in its country. Runs once the grid and the city list are loaded.
+const CITY_MIN = 100000, CITY_MAX = 200, CITY_FLOOR = 5;
+function buildCityPlaces() {
+  const { w, h, ids, cells, cum, units } = grid;
+  const unitAt = (lon, lat) => { // the choice a point falls in, looking a cell or two around for coastal cities
+    const x = Math.floor((lon + 180) * (w / 360)), y = Math.min(Math.max(Math.floor((90 - lat) * (h / 180)), 0), h - 1);
+    for (let r = 0; r <= 2; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const id = ids[Math.min(Math.max(y + dy, 0), h - 1) * w + ((x + dx + w) % w)];
+          if (id) return units[id - 1];
         }
       }
     }
-    // Is the district a city in its own right (Seongnam-si, Guarulhos)? Then it stays, and borrows the native name.
-    // A match that is itself a ward (大田区, 강서구) does not count: it marks the district as part of a city.
-    let city = null, own = null;
-    for (const [c, km] of near) {
-      if (km > 40 || c[3] < 0.3 * u.pop || plainName(c[0]) !== mine) continue;
-      if (WARD_NATIVE.test(c[4] ?? '')) ward = true;
-      else if (!ward && (!own || c[3] > own[3])) own = c;
+    return null;
+  };
+  const byCountry = new Map();
+  for (const bucket of cityBuckets.values()) {
+    for (const c of bucket) {
+      if (WARD_NATIVE.test(c[4] ?? '') || WARD_NAME.test(c[0])) continue; // a ward of a city, not a city
+      const u = unitAt(c[1], c[2]);
+      if (!u?.country?.units) continue;
+      let list = byCountry.get(u.country);
+      if (!list) byCountry.set(u.country, (list = []));
+      list.push({ c, u });
     }
-    if (ward) own = null;
-    for (const [c, km] of near) {
-      if (c[3] < 300000 || c[3] < u.pop || (city && c[3] <= city[3])) continue;
-      const reach = ward ? 6 + 9 * Math.sqrt(c[3] / 1e6) : 4 + 6 * Math.sqrt(c[3] / 1e6); // bigger cities reach further
-      if (km <= reach && plainName(c[0]) !== mine) city = c;
+  }
+  const places = [null]; // index = place id
+  const pidK = new Uint16Array(cells.length), pid = new Uint16Array(w * h);
+  for (const [country, list] of byCountry) {
+    list.sort((x, y) => y.c[3] - x.c[3]);
+    const chosen = [];
+    for (const { c, u } of list) {
+      if (chosen.length >= CITY_MAX || (c[3] < CITY_MIN && chosen.length >= CITY_FLOOR)) break;
+      const kLon = 111.2 * Math.cos((c[2] * Math.PI) / 180);
+      // skip a place sitting inside a much bigger city (a borough listed as a city of its own)
+      const shadowed = chosen.some((p) => p.city[3] >= 3 * c[3]
+        && Math.hypot((p.city[1] - c[1]) * kLon, (p.city[2] - c[2]) * 111.2) <= 3 + 3 * Math.sqrt(p.city[3] / 1e6));
+      if (shadowed) continue;
+      const province = c[5] ?? u.parent ?? u.name; // first-level division the city sits in
+      const place = {
+        pid: places.length, name: c[0], native: c[4] ?? null, parent: province, country, city: c,
+        pop: 0, ratio: 0, x0: w, y0: h, x1: 0, y1: 0,
+      };
+      places.push(place);
+      chosen.push(place);
     }
-    if (own) { u.native = own[4] ?? null; continue; }
-    if (!city) continue;
-    const key = `${u.country.iso}|${city[0]}|${city[1]}|${city[2]}`;
-    let g = groups.get(key);
-    if (!g) groups.set(key, (g = { city, members: [] }));
-    g.members.push(u);
+    const n = chosen.length;
+    const lons = Float32Array.from(chosen, (p) => p.city[1]), lats = Float32Array.from(chosen, (p) => p.city[2]);
+    for (const u of country.units) {
+      for (let k = u.a; k < u.b; k++) {
+        const cell = cells[k], x = cell % w, y = (cell / w) | 0;
+        const lon = -180 + (x + 0.5) * (360 / w), lat = 90 - (y + 0.5) * (180 / h);
+        const cosLat = Math.cos((lat * Math.PI) / 180);
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < n; i++) {
+          let dl = Math.abs(lons[i] - lon);
+          if (dl > 180) dl = 360 - dl;
+          const dx = dl * cosLat, dy = lats[i] - lat, d = dx * dx + dy * dy;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        const p = chosen[best], people = cum[k] - (k > u.a ? cum[k - 1] : 0);
+        p.pop += people;
+        p.ratio += people * u.ratio;
+        if (x < p.x0) p.x0 = x;
+        if (x > p.x1) p.x1 = x;
+        if (y < p.y0) p.y0 = y;
+        if (y > p.y1) p.y1 = y;
+        pidK[k] = p.pid;
+        pid[cell] = p.pid;
+      }
+    }
+    for (const p of chosen) p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
   }
-  for (const { city, members } of groups.values()) {
-    const pop = members.reduce((t, m) => t + m.pop, 0);
-    const byParent = new Map();
-    for (const m of members) byParent.set(m.parent, (byParent.get(m.parent) ?? 0) + m.pop);
-    const cityPlain = plainName(city[0]);
-    const parent = [...byParent.keys()].find((k) => plainName(k) === cityPlain) // Delhi in Delhi, Tokyo in Tokyo
-      ?? [...byParent].sort((x, y) => y[1] - x[1])[0][0];
-    const place = {
-      id: members[0].id, gid: members[0].id, name: city[0], native: city[4] ?? null, parent, country: members[0].country,
-      ratio: members.reduce((t, m) => t + m.ratio * m.pop, 0) / pop, pop,
-      x0: Math.min(...members.map((m) => m.x0)), y0: Math.min(...members.map((m) => m.y0)),
-      x1: Math.max(...members.map((m) => m.x1)), y1: Math.max(...members.map((m) => m.y1)),
-      members,
-    };
-    for (const m of members) { m.place = place; grid.gid[m.id] = place.gid; }
-  }
-  return groups.size;
+  Object.assign(grid, { places, pidK, pid });
+  return places.length - 1;
 }
 
 // Where in the country is this birth? Weighted by where people actually live.
@@ -237,15 +260,17 @@ function samplePlace(c) {
   return {
     lon: -180 + ((x + Math.random()) * 360) / grid.w,
     lat: 90 - ((y + Math.random()) * 180) / grid.h,
-    unit: unit.place ?? unit,
+    unit: (grid.pidK && grid.places[grid.pidK[lo]]) || unit, // the city this spot belongs to
   };
 }
 
 // Cities over 15,000 people, bucketed by whole degree, to name where a dart landed.
 const cityBuckets = new Map();
 async function loadCities() {
-  const list = await fetch('data/cities.json', { cache: 'no-cache' }).then((r) => r.json());
+  const { admin1, cities: list } = await fetch('data/cities.json', { cache: 'no-cache' }).then((r) => r.json());
   for (const c of list) {
+    c[4] = c[4] || null;                        // native-script name
+    c[5] = c[5] >= 0 ? simpleName(admin1[c[5]]) : null; // state / province / prefecture
     const key = Math.floor(c[1]) * 1000 + Math.floor(c[2]);
     let b = cityBuckets.get(key);
     if (!b) cityBuckets.set(key, (b = []));
@@ -362,7 +387,7 @@ function paintUnit(ctx, u, fill, edge) {
   const { w: gw, h: gh, ids, gid } = grid;
   const w = u.x1 - u.x0 + 1, h = u.y1 - u.y0 + 1;
   const img = new ImageData(w, h);
-  const mine = (i) => gid[ids[i]] === u.gid;
+  const mine = u.pid ? (i) => grid.pid[i] === u.pid : (i) => gid[ids[i]] === u.gid;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (u.y0 + y) * gw + u.x0 + x;
@@ -391,7 +416,8 @@ function paintPlace(ctx, country, unit, strong) {
       ctx.lineWidth = OW / 2200;
       ctx.stroke();
     }
-    paintUnit(ctx, unit, strong ? [255, 181, 71, 120] : [255, 181, 71, 44], strong ? [255, 232, 180, 245] : null);
+    // a city's catchment is only its populated cells, so it is painted without a rim
+    paintUnit(ctx, unit, strong ? [255, 181, 71, unit.pid ? 150 : 120] : [255, 181, 71, 44], strong && !unit.pid ? [255, 232, 180, 245] : null);
   } else if (country.feature) {
     const path = d3.geoPath(projection, ctx);
     ctx.beginPath(); path(country.feature);
@@ -961,7 +987,12 @@ function showCard(res) {
 function zoomDist(res) {
   const u = res.unit;
   let ext = 12;
-  if (u) ext = Math.max((u.x1 - u.x0 + 1) * 0.1 * Math.cos((res.lat * Math.PI) / 180), (u.y1 - u.y0 + 1) * 0.1);
+  if (u?.city) { // wide enough to show both the landing spot and the city it belongs to
+    const kLon = Math.cos((res.lat * Math.PI) / 180);
+    let dl = Math.abs(u.city[1] - res.lon);
+    if (dl > 180) dl = 360 - dl;
+    ext = Math.max(2.4 * Math.hypot(dl * kLon, u.city[2] - res.lat), 2);
+  } else if (u) ext = Math.max((u.x1 - u.x0 + 1) * 0.1 * Math.cos((res.lat * Math.PI) / 180), (u.y1 - u.y0 + 1) * 0.1);
   const span = (THREE.MathUtils.clamp(ext * 2.6, 14, 80) * Math.PI) / 180;
   return THREE.MathUtils.clamp(1 + span / (2 * halfV * Math.min(1, camera.aspect)), 1.22, baseDist * 0.85);
 }
@@ -1359,11 +1390,12 @@ async function boot() {
     loadGrid(),
     loadCities(),
   ]);
-  mergeCityDistricts();
+  buildCityPlaces();
   for (const c of countries) {
-    if (c.units) for (const u of c.units) maxShare = Math.max(maxShare, shareOf(c, u));
-    else maxShare = Math.max(maxShare, shareOf(c, null));
+    if (!c.units) maxShare = Math.max(maxShare, shareOf(c, null));
+    else if (!c.units.some((u) => u.a < u.b && grid.pidK[u.a])) for (const u of c.units) maxShare = Math.max(maxShare, shareOf(c, u)); // no city list
   }
+  for (const p of grid.places) if (p?.pop > 0) maxShare = Math.max(maxShare, shareOf(p.country, p));
 
   const features = new Map(topojson.feature(atlas, atlas.objects.countries).features.map((f) => [f.properties.name, f]));
   for (const c of countries) if (c.shape) c.feature = features.get(c.shape);
@@ -1414,4 +1446,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { cameraObj: camera, dartAt, landed, simpleName, mergeCityDistricts, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
