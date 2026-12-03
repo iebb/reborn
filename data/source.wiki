@@ -1,0 +1,789 @@
+{{Short description|none}}
+[[File:Number of births by Country.svg|right|thumb|Countries by the estimated number of births, 2024]]
+The following list sorts [[Sovereign state|sovereign states]] and [[dependent territories]] and by the total number of births. Figures are from the 2024 revision of the [[World Population Prospects|United Nations World Population Prospects]] report, for the calendar year 2026, a total of 132,503,451 births.<ref name="population.un.org-1">{{Cite web |title=World Population Prospects |url=https://population.un.org/wpp/ |access-date=2026-11-18 |website=population.un.org}}</ref>
+
+==List==
+{{Pie chart
+| caption = Number of births by country (2026)
+| thumb  = right
+| label1 = [[India]]
+| color1 = #FF671F
+| value1 = 17.35
+| label2 = [[China]]
+| color2 = #EE1C25
+| value2 = 6.00
+| label3 = [[Nigeria]]
+| color3 = #008751
+| value3 = 5.80
+| label4 = [[Pakistan]]
+| color4 = #01411C
+| value4 = 5.21
+| label5 = [[Indonesia]]
+| color5 = #FF474C
+| value5 = 3.39
+| label6 = [[Democratic Republic of the Congo]]
+| color6 = #007fff
+| value6 = 3.30
+| label7 = [[Ethiopia]]
+| color7 = #fedd00
+| value7 = 3.11
+| label8 = [[United States]]
+| color8 = #0A3161
+| value8 = 2.77
+| label9 = [[Bangladesh]]
+| color9 = #006A4E
+| value9 = 2.64
+| label10 = [[Brazil]]
+| color10 = #009440
+| value10 = 1.97
+| label11 = [[Egypt]]
+| color11 = #000000
+| value11 = 1.82
+| label12 = Others
+| color12 = white
+| value12 = 45.8
+}}
+Countries and dependent territories by the number of births in 2026 according to the World Population Prospects 2024 of the [[United Nations Department of Economic and Social Affairs]].<ref name="population.un.org-1" />
+
+{{Table alignment}}{{srn}}
+{{sticky header}}
+{| class="wikitable sortable static-row-numbers col2right sticky-header"
+!Country
+!Number of<br/>births<br/>(2026)
+|-
+|{{flag|India}}
+|22,988,461
+|-
+|{{flag|China}}
+|8,625,232
+|-
+|{{flag|Nigeria}}
+|7,711,752
+|-
+|{{flag|Pakistan}}
+|6,935,665
+|-
+|{{flag|Democratic Republic of the Congo}}
+|4,634,979
+|-
+|{{flag|Indonesia}}
+|4,419,970
+|-
+|{{flag|Ethiopia}}
+|4,213,081
+|-
+|{{flag|United States}}
+|3,673,260
+|-
+|{{flag|Bangladesh}}
+|3,407,860
+|-
+|{{flag|Brazil}}
+|2,492,914
+|-
+|{{flag|Tanzania}}
+|2,459,538
+|-
+|{{flag|Egypt}}
+|2,459,317
+|-
+|{{flag|Mexico}}
+|1,989,217
+|-
+|{{flag|Philippines}}
+|1,853,794
+|-
+|{{flag|Uganda}}
+|1,746,979
+|-
+|{{flag|Sudan}}
+|1,694,024
+|-
+|{{flag|Kenya}}
+|1,558,303
+|-
+|{{flag|Afghanistan}}
+|1,520,756
+|-
+|{{flag|Angola}}
+|1,461,075
+|-
+|{{flag|Yemen}}
+|1,406,796
+|-
+|{{flag|Mozambique}}
+|1,323,752
+|-
+|{{flag|Vietnam}}
+|1,307,471
+|-
+|{{flag|Russia}}
+|1,213,374
+|-
+|{{flag|Iraq}}
+|1,200,201
+|-
+|{{flag|South Africa}}
+|1,167,803
+|-
+|{{flag|Niger}}
+|1,157,021
+|-
+|{{flag|Iran}}
+|1,101,751
+|-
+|{{flag|Turkey}}
+|1,045,681
+|-
+|{{flag|Madagascar}}
+|1,033,723
+|-
+|{{flag|Côte d'Ivoire}}
+|1,028,953
+|-
+|{{flag|Mali}}
+|1,005,407
+|-
+|{{flag|Cameroon}}
+|991,664
+|-
+|{{flag|Chad}}
+|909,765
+|-
+|{{flag|Ghana}}
+|903,735
+|-
+|{{flag|Uzbekistan}}
+|894,379
+|-
+|{{flag|Myanmar}}
+|881,077
+|-
+|{{flag|Somalia}}
+|836,420
+|-
+|{{flag|Algeria}}
+|832,197
+|-
+|{{flag|Burkina Faso}}
+|747,913
+|-
+|{{flag|Japan}}
+|745,943
+|-
+|{{flag|Zambia}}
+|721,060
+|-
+|{{flag|Malawi}}
+|692,256
+|-
+|{{flag|Germany}}
+|689,997
+|-
+|{{flag|Colombia}}
+|684,798
+|-
+|{{flag|United Kingdom}}
+|678,001
+|-
+|{{flag|France}}
+|633,972
+|-
+|{{flag|Syria}}
+|625,121
+|-
+|{{flag|Morocco}}
+|613,838
+|-
+|{{flag|Saudi Arabia}}
+|567,889
+|-
+|{{flag|Thailand}}
+|566,113
+|-
+|{{flag|Senegal}}
+|554,508
+|-
+|{{flag|Nepal}}
+|542,047
+|-
+|{{flag|Peru}}
+|532,846
+|-
+|{{flag|Argentina}}
+|510,178
+|-
+|{{flag|Zimbabwe}}
+|505,305
+|-
+|{{flag|Guinea}}
+|497,357
+|-
+|{{flag|Benin}}
+|494,197
+|-
+|{{flag|Burundi}}
+|471,624
+|-
+|{{flag|Malaysia}}
+|440,401
+|-
+|{{flag|Venezuela}}
+|439,529
+|-
+|{{flag|Rwanda}}
+|409,278
+|-
+|{{flag|Kazakhstan}}
+|390,247
+|-
+|{{flag|Guatemala}}
+|380,396
+|-
+|{{flag|Italy}}
+|379,621
+|-
+|{{flag|South Sudan}}
+|365,962
+|-
+|{{flag|Canada}}
+|361,315
+|-
+|{{flag|Cambodia}}
+|352,442
+|-
+|{{flag|North Korea}}
+|328,497
+|-
+|{{flag|Spain}}
+|327,412
+|-
+|{{flag|Sri Lanka}}
+|316,459
+|-
+|{{flag|Australia}}
+|303,345
+|-
+|{{flag|Togo}}
+|299,393
+|-
+|{{flag|Poland}}
+|283,495
+|-
+|{{flag|Ecuador}}
+|267,031
+|-
+|{{flag|Tajikistan}}
+|261,679
+|-
+|{{flag|Bolivia}}
+|261,496
+|-
+|{{flag|Sierra Leone}}
+|261,328
+|-
+|{{flag|Papua New Guinea}}
+|257,492
+|-
+|{{flag|Haiti}}
+|256,749
+|-
+|{{flag|Central African Republic}}
+|254,783
+|-
+|{{flag|South Korea}}
+|249,556
+|-
+|{{flag|Ukraine}}
+|242,008
+|-
+|{{flag|Honduras}}
+|234,199
+|-
+|{{flag|Jordan}}
+|222,912
+|-
+|{{flag|Republic of the Congo}}
+|198,689
+|-
+|{{flag|Dominican Republic}}
+|196,929
+|-
+|{{flag|Mauritania}}
+|181,311
+|-
+|{{flag|Romania}}
+|176,198
+|-
+|{{flag|Netherlands}}
+|176,063
+|-
+|{{flag|Liberia}}
+|174,971
+|-
+|{{flag|Israel}}
+|171,923
+|-
+|{{flag|Chile}}
+|169,096
+|-
+|{{flag|Laos}}
+|160,077
+|-
+|{{flag|Tunisia}}
+|156,979
+|-
+|{{flag|Kyrgyzstan}}
+|148,668
+|-
+|{{flag|Turkmenistan}}
+|148,664
+|-
+|{{flag|Palestine}}
+|144,467
+|-
+|{{flag|Paraguay}}
+|134,692
+|-
+|{{flag|Nicaragua}}
+|131,205
+|-
+|{{flag|Taiwan}}
+|122,589
+|-
+|{{flag|Azerbaijan}}
+|119,620
+|-
+|{{flag|United Arab Emirates}}
+|119,325
+|-
+|{{flag|Libya}}
+|118,954
+|-
+|{{flag|Eritrea}}
+|105,398
+|-
+|{{flag|Belgium}}
+|100,860
+|-
+|{{flag|El Salvador}}
+|96,922
+|-
+|{{flag|Sweden}}
+|96,301
+|-
+|{{flag|Lebanon}}
+|92,671
+|-
+|{{flag|Cuba}}
+|92,314
+|-
+|{{flag|Oman}}
+|90,828
+|-
+|{{flag|Portugal}}
+|85,260
+|-
+|{{flag|Czech Republic}}
+|83,205
+|-
+|{{flag|Hungary}}
+|83,010
+|-
+|{{flag|Gambia}}
+|82,634
+|-
+|{{flag|Switzerland}}
+|80,644
+|-
+|{{flag|Namibia}}
+|78,927
+|-
+|{{flag|Austria}}
+|74,449
+|-
+|{{flag|Panama}}
+|71,573
+|-
+|{{flag|Gabon}}
+|69,484
+|-
+|{{flag|Greece}}
+|67,361
+|-
+|{{flag|Guinea-Bissau}}
+|66,031
+|-
+|{{flag|Belarus}}
+|61,280
+|-
+|{{flag|Botswana}}
+|60,884
+|-
+|{{flag|Mongolia}}
+|60,067
+|-
+|{{flag|Denmark}}
+|59,616
+|-
+|{{flag|Bulgaria}}
+|59,343
+|-
+|{{flag|New Zealand}}
+|57,999
+|-
+|{{flag|Equatorial Guinea}}
+|57,895
+|-
+|{{flag|Serbia}}
+|57,151
+|-
+|{{flag|Lesotho}}
+|55,312
+|-
+|{{flag|Norway}}
+|53,084
+|-
+|{{flag|Ireland}}
+|52,626
+|-
+|{{flag|Singapore}}
+|50,564
+|-
+|{{flag|Costa Rica}}
+|50,203
+|-
+|{{flag|Kuwait}}
+|49,465
+|-
+|{{flag|Slovakia}}
+|47,925
+|-
+|{{flag|Finland}}
+|43,863
+|-
+|{{flag|Georgia}}
+|41,353
+|-
+|{{flag|Hong Kong}}
+|38,112
+|-
+|{{flag|Armenia}}
+|33,694
+|-
+|{{flag|Uruguay}}
+|32,873
+|-
+|{{flag|Jamaica}}
+|31,322
+|-
+|{{flag|Qatar}}
+|30,830
+|-
+|{{flag|Timor-Leste}}
+|30,774
+|-
+|{{flag|Croatia}}
+|30,609
+|-
+|{{flag|Moldova}}
+|29,962
+|-
+|{{flag|Eswatini}}
+|29,062
+|-
+|{{flag|Albania}}
+|26,604
+|-
+|{{flag|Comoros}}
+|24,599
+|-
+|{{flag|Djibouti}}
+|24,494
+|-
+|{{flag|Bosnia and Herzegovina}}
+|24,034
+|-
+|{{flag|Solomon Islands}}
+|22,440
+|-
+|{{flag|Lithuania}}
+|21,457
+|-
+|{{flag|Bahrain}}
+|19,865
+|-
+|{{flag|Kosovo}}
+|19,260
+|-
+|{{flag|Puerto Rico}}
+|19,121
+|-
+|{{flag|Slovenia}}
+|16,897
+|-
+|{{flag|Fiji}}
+|16,340
+|-
+|{{flag|Guyana}}
+|16,120
+|-
+|{{flag|North Macedonia}}
+|16,027
+|-
+|{{flag|Trinidad and Tobago}}
+|15,251
+|-
+|{{flag|Cyprus}}
+|13,687
+|-
+|{{flag|Latvia}}
+|13,328
+|-
+|{{flag|Mayotte}}
+|11,466
+|-
+|{{flag|Réunion}}
+|11,325
+|-
+|{{flag|Mauritius}}
+|11,254
+|-
+|{{flag|Suriname}}
+|10,815
+|-
+|{{flag|Estonia}}
+|10,156
+|-
+|{{flag|Bhutan}}
+|9,783
+|-
+|{{flag|Vanuatu}}
+|9,193
+|-
+|{{flag|Western Sahara}}
+|9,008
+|-
+|{{flag|French Guiana}}
+|7,560
+|-
+|{{flag|Belize}}
+|7,471
+|-
+|{{flag|Luxembourg}}
+|6,943
+|-
+|{{flag|São Tomé and Príncipe}}
+|6,777
+|-
+|{{flag|Montenegro}}
+|6,694
+|-
+|{{flag|Cape Verde}}
+|6,330
+|-
+|{{flag|Brunei}}
+|5,974
+|-
+|{{flag|Samoa}}
+|5,373
+|-
+|{{flag|Maldives}}
+|5,224
+|-
+|{{flag|Macao}}
+|4,437
+|-
+|{{flag|Iceland}}
+|4,346
+|-
+|{{flag|Bahamas}}
+|4,268
+|-
+|{{flag|Malta}}
+|4,222
+|-
+|{{flag|New Caledonia}}
+|4,038
+|-
+|{{flag|Guadeloupe}}
+|3,854
+|-
+|{{flag|Kiribati}}
+|3,370
+|-
+|{{flag|Martinique}}
+|3,248
+|-
+|{{flag|Barbados}}
+|3,107
+|-
+|{{flag|French Polynesia}}
+|2,916
+|-
+|{{flag|Guam}}
+|2,851
+|-
+|{{flag|Micronesia}}
+|2,509
+|-
+|{{flag|Tonga}}
+|2,339
+|-
+|{{flag|Saint Lucia}}
+|1,959
+|-
+|{{flag|Seychelles}}
+|1,786
+|-
+|{{flag|Curaçao}}
+|1,400
+|-
+|{{flag|Grenada}}
+|1,296
+|-
+|{{flag|Saint Vincent and the Grenadines}}
+|1,157
+|-
+|{{flag|Antigua and Barbuda}}
+|1,079
+|-
+|{{flag|Aruba}}
+|1,025
+|-
+|{{flag|United States Virgin Islands}}
+|909
+|-
+|{{flag|Jersey}}
+|844
+|-
+|{{flag|Cayman Islands}}
+|843
+|-
+|{{flag|Faroe Islands}}
+|726
+|-
+|{{flag|Greenland}}
+|714
+|-
+|{{flag|Dominica}}
+|700
+|-
+|{{flag|Marshall Islands}}
+|682
+|-
+|{{flag|Isle of Man}}
+|682
+|-
+|{{flag|American Samoa}}
+|657
+|-
+|{{flag|Andorra}}
+|575
+|-
+|{{flag|Saint Kitts and Nevis}}
+|528
+|-
+|{{flag|Guernsey}}
+|524
+|-
+|{{flag|Gibraltar}}
+|502
+|-
+|{{flag|Bermuda}}
+|500
+|-
+|{{flag|Turks and Caicos Islands}}
+|479
+|-
+|{{flag|Northern Mariana Islands}}
+|468
+|-
+|{{flag|Sint Maarten}}
+|398
+|-
+|{{flag|Liechtenstein}}
+|370
+|-
+|{{flag|Monaco}}
+|369
+|-
+|{{flag|British Virgin Islands}}
+|321
+|-
+|{{flag|Bonaire, Sint Eustatius and Saba}}
+|299
+|-
+|{{flag|Saint Martin}}
+|287
+|-
+|{{flag|Nauru}}
+|286
+|-
+|{{flag|San Marino}}
+|195
+|-
+|{{flag|Tuvalu}}
+|192
+|-
+|{{flag|Palau}}
+|184
+|-
+|{{flag|Anguilla}}
+|137
+|-
+|{{flag|Cook Islands}}
+|133
+|-
+|{{flag|Wallis and Futuna}}
+|95
+|-
+|{{flag|Saint Barthélemy}}
+|62
+|-
+|{{flag|Tokelau}}
+|55
+|-
+|{{flag|Saint Helena}}
+|37
+|-
+|{{flag|Montserrat}}
+|36
+|-
+|{{flag|Falkland Islands}}
+|34
+|-
+|{{flag|Saint Pierre and Miquelon}}
+|29
+|-
+|{{flag|Niue}}
+|27
+|}
+
+==See also==
+*[[Total fertility rate]]
+*[[List of countries by total fertility rate]]
+*[[List of countries by birth rate]]
+*[[List of countries by number of deaths]]
+*[[List of people with the most children]]
+*[[List of population concern organizations]]
+*[[Population growth]]
+*[[Sub-replacement fertility]]
+*[[Fertility and intelligence]]
+
+==References==
+{{Reflist}}
+
+== External links ==
+*''[https://population.un.org/wpp/United Nations, Department of Economic and Social Affairs - Population Division - World Population Prospects, the 2024 Revision]''
+*''[https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/EXCEL_FILES/1_General/WPP2024_GEN_F01_DEMOGRAPHIC_INDICATORS_COMPACT.xlsx WPP2024_GEN_F01_DEMOGRAPHIC_INDICATORS_COMPACT.xlsx]''
+
+{{Population country lists}}
+{{Population}}
+{{DEFAULTSORT:Countries by number of births}}
+[[Category:Lists of countries|Births]]
+[[Category:Lists of countries by population-related issue|Births]]
+[[Category:Demographic economics]]
+[[Category:Human geography]]
+[[Category:Fertility]]
+[[Category:Birth|+]]

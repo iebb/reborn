@@ -1,0 +1,11 @@
+.git
+.gitignore
+.assetsignore
+.claude
+.wrangler
+node_modules
+tools
+wrangler.jsonc
+README.md
+data/source.wiki
+data/iso-codes.json

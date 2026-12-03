@@ -1,0 +1,1231 @@
+import * as THREE from 'three';
+
+const d3 = window.d3;
+const topojson = window.topojson;
+const { year, total, countries } = window.BIRTH_DATA;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString('en-US');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ───────────────────────── birth-weighted sampling ─────────────────────────
+
+const cumulative = [];
+{
+  let acc = 0;
+  for (const c of countries) cumulative.push((acc += c.births));
+}
+countries.forEach((c, i) => (c.rank = i + 1));
+
+function pickCountry() {
+  const r = Math.random() * total;
+  let lo = 0, hi = cumulative.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumulative[mid] > r) hi = mid; else lo = mid + 1;
+  }
+  return countries[lo];
+}
+
+// Overseas parts that share a shape with the mainland but are listed separately
+// in the birth table (or are near-empty): keep darts on the mainland.
+const KEEP = {
+  France: ([lon, lat]) => lon > -6 && lon < 10 && lat > 41 && lat < 52,
+  Norway: ([, lat]) => lat < 72,
+  Netherlands: ([, lat]) => lat > 50,
+};
+
+function polygonsOf(c) {
+  if (c.polys) return c.polys;
+  const g = c.feature.geometry;
+  const rings = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  let polys = rings.map((coordinates) => {
+    const geom = { type: 'Polygon', coordinates };
+    return { geom, area: d3.geoArea(geom), bounds: d3.geoBounds(geom), centroid: d3.geoCentroid(geom) };
+  });
+  const keep = KEEP[c.name];
+  if (keep) polys = polys.filter((p) => keep(p.centroid));
+  c.polyArea = polys.reduce((a, p) => a + p.area, 0);
+  return (c.polys = polys);
+}
+
+// Uniform random point inside the country's land area.
+function randomPointIn(c) {
+  if (!c.feature) return [c.pt[0] + (Math.random() - 0.5) * 0.1, c.pt[1] + (Math.random() - 0.5) * 0.1];
+  const polys = polygonsOf(c);
+  let r = Math.random() * c.polyArea;
+  let poly = polys[polys.length - 1];
+  for (const p of polys) { if ((r -= p.area) <= 0) { poly = p; break; } }
+  let [[w, s], [e, n]] = poly.bounds;
+  if (e < w) e += 360; // crosses the antimeridian
+  const sinS = Math.sin((s * Math.PI) / 180), sinN = Math.sin((n * Math.PI) / 180);
+  for (let i = 0; i < 300; i++) {
+    let lon = w + Math.random() * (e - w);
+    if (lon > 180) lon -= 360;
+    const lat = (Math.asin(sinS + Math.random() * (sinN - sinS)) * 180) / Math.PI;
+    if (d3.geoContains(poly.geom, [lon, lat])) return [lon, lat];
+  }
+  return poly.centroid;
+}
+
+// ───────────────────────── population-weighted places ─────────────────────────
+// data/units.png holds, per 0.1° cell, the id of the "choice" it belongs to (a small country, a province,
+// or a district of an oversized province); data/pop.png holds how many people live in that cell.
+
+const grid = { w: 0, h: 0, ids: null, cells: null, cum: null, units: [] };
+
+async function readRaster(url) {
+  const blob = await (await fetch(url, { cache: 'no-cache' })).blob();
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const cv = document.createElement('canvas');
+  cv.width = bmp.width; cv.height = bmp.height;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(bmp, 0, 0);
+  return cx.getImageData(0, 0, bmp.width, bmp.height).data;
+}
+
+async function loadGrid() {
+  const [meta, ud, pd] = await Promise.all([
+    fetch('data/units.json', { cache: 'no-cache' }).then((r) => r.json()),
+    readRaster('data/units.png'),
+    readRaster('data/pop.png'),
+  ]);
+  const n = meta.w * meta.h, nu = meta.units.length;
+  const ids = new Uint16Array(n);
+  const start = new Uint32Array(nu + 2);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const id = (ud[j] << 16) | (ud[j + 1] << 8) | ud[j + 2];
+    ids[i] = id;
+    if (id && (pd[j] | pd[j + 1] | pd[j + 2])) start[id + 1]++;
+  }
+  for (let u = 1; u < nu + 2; u++) start[u] += start[u - 1]; // start[id] = first slot of that unit
+  const cursor = start.slice();
+  const cells = new Uint32Array(start[nu + 1]);
+  const cum = new Float64Array(cells.length);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const id = ids[i];
+    if (!id) continue;
+    const p = (pd[j] << 16) | (pd[j + 1] << 8) | pd[j + 2];
+    if (!p) continue;
+    const k = cursor[id]++;
+    cells[k] = i;
+    cum[k] = p / meta.popScale;
+  }
+  const byIso = new Map(countries.map((c) => [c.iso, c]));
+  grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
+    const id = idx + 1, a = start[id], b = start[id + 1];
+    for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
+    const u = { id, name, parent, ratio, country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
+    return u;
+  });
+  for (const c of countries) if (c.units) c.gridPop = c.units.reduce((t, u) => t + u.pop, 0);
+  Object.assign(grid, { w: meta.w, h: meta.h, ids, cells, cum });
+}
+
+// Where in the country is this birth? Weighted by where people actually live.
+function samplePlace(c) {
+  if (!c.units) { // no population data for this one: any point on its land
+    const [lon, lat] = randomPointIn(c);
+    return { lon, lat, unit: null };
+  }
+  let r = Math.random() * c.gridPop;
+  let unit = c.units[c.units.length - 1];
+  for (const u of c.units) { if ((r -= u.pop) <= 0) { unit = u; break; } }
+  const target = Math.random() * unit.pop;
+  let lo = unit.a, hi = unit.b - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (grid.cum[mid] > target) hi = mid; else lo = mid + 1;
+  }
+  const cell = grid.cells[lo], x = cell % grid.w, y = (cell / grid.w) | 0;
+  return {
+    lon: -180 + ((x + Math.random()) * 360) / grid.w,
+    lat: 90 - ((y + Math.random()) * 180) / grid.h,
+    unit,
+  };
+}
+
+// Cities over 15,000 people, bucketed by whole degree, to name where a dart landed.
+const cityBuckets = new Map();
+async function loadCities() {
+  const list = await fetch('data/cities.json', { cache: 'no-cache' }).then((r) => r.json());
+  for (const c of list) {
+    const key = Math.floor(c[1]) * 1000 + Math.floor(c[2]);
+    let b = cityBuckets.get(key);
+    if (!b) cityBuckets.set(key, (b = []));
+    b.push(c);
+  }
+}
+
+// Closest city within ~80 km, leaning slightly towards bigger ones. Returns { name, km } or null.
+function nearestCity(lon, lat) {
+  const kLat = 111.2, kLon = 111.2 * Math.cos((lat * Math.PI) / 180);
+  const span = Math.min(Math.ceil(80 / Math.max(kLon, 1)), 6);
+  let best = null, bestScore = Infinity;
+  for (let dx = -span; dx <= span; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const lx = ((Math.floor(lon) + dx + 540) % 360) - 180;
+      const b = cityBuckets.get(lx * 1000 + Math.floor(lat) + dy);
+      if (!b) continue;
+      for (const c of b) {
+        let dl = Math.abs(c[1] - lon);
+        if (dl > 180) dl = 360 - dl;
+        const km = Math.hypot(dl * kLon, (c[2] - lat) * kLat);
+        const score = (km + 3) / c[3] ** 0.2;
+        if (km < 80 && score < bestScore) { bestScore = score; best = { name: c[0], km, lon: c[1], lat: c[2] }; }
+      }
+    }
+  }
+  return best;
+}
+
+// Estimated share of all births that fall in this choice (country births split by population).
+const shareOf = (c, unit) => (c.births / total) * (unit ? unit.pop / c.gridPop : 1);
+
+// ───────────────────────── scene ─────────────────────────
+
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const FOV = 35;
+const halfV = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+let baseDist = 5, camDist = 5, camTarget = 5;
+const HOME_DIR = new THREE.Vector3(0, 0, 1);
+const camDir = HOME_DIR.clone(), camDirTarget = HOME_DIR.clone(); // where the camera sits around the globe
+let handD = 2; // how far in front of the camera the waiting dart floats
+
+scene.add(new THREE.AmbientLight(0xbfd0ff, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4);
+sun.position.set(-3, 2.5, 4);
+scene.add(sun);
+
+// stars
+{
+  const n = 2200, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(60 + Math.random() * 40);
+    pos.set([v.x, v.y, v.z], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 0.22, transparent: true, opacity: 0.75 })));
+}
+
+const globe = new THREE.Group();
+scene.add(globe);
+
+const loader = new THREE.TextureLoader();
+const loadTex = (url, srgb) => new Promise((res, rej) => loader.load(url, (t) => {
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  res(t);
+}, undefined, rej));
+
+// lon/lat (degrees) → unit vector in globe space. lon 0 faces +Z, east is +X, north is +Y.
+function llToVec(lon, lat, r = 1) {
+  const la = (lat * Math.PI) / 180, lo = (lon * Math.PI) / 180;
+  return new THREE.Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)).multiplyScalar(r);
+}
+
+// atmosphere glow
+globe.add(new THREE.Mesh(
+  new THREE.SphereGeometry(1.16, 64, 48),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vN; void main(){ float i = pow(0.74 - dot(vN, vec3(0.0, 0.0, 1.0)), 3.2); gl_FragColor = vec4(0.36, 0.62, 1.0, 1.0) * i; }',
+  }),
+));
+
+// ───────────────────────── borders + highlight overlay ─────────────────────────
+
+const OW = Math.min(4096, renderer.capabilities.maxTextureSize), OH = OW / 2;
+const overlayCanvas = document.createElement('canvas');
+overlayCanvas.width = OW; overlayCanvas.height = OH;
+const octx = overlayCanvas.getContext('2d');
+const baseCanvas = document.createElement('canvas');
+baseCanvas.width = OW; baseCanvas.height = OH;
+const projection = d3.geoEquirectangular().scale(OW / (2 * Math.PI)).translate([OW / 2, OH / 2]);
+const overlayTex = new THREE.CanvasTexture(overlayCanvas);
+overlayTex.colorSpace = THREE.SRGBColorSpace;
+overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+const visitedCanvas = document.createElement('canvas'); // faint tint of everywhere you have been born
+visitedCanvas.width = OW; visitedCanvas.height = OH;
+const vctx = visitedCanvas.getContext('2d');
+const visited = new Set();
+
+// Paint one choice's cells (with a brighter rim) straight from the id raster.
+function paintUnit(ctx, u, fill, edge) {
+  const { w: gw, h: gh, ids } = grid;
+  const w = u.x1 - u.x0 + 1, h = u.y1 - u.y0 + 1;
+  const img = new ImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (u.y0 + y) * gw + u.x0 + x;
+      if (ids[i] !== u.id) continue;
+      const rim = edge && (
+        ids[i - 1] !== u.id || ids[i + 1] !== u.id ||
+        (u.y0 + y > 0 && ids[i - gw] !== u.id) || (u.y0 + y < gh - 1 && ids[i + gw] !== u.id));
+      img.data.set(rim ? edge : fill, (y * w + x) * 4);
+    }
+  }
+  const tmp = document.createElement('canvas');
+  tmp.width = w; tmp.height = h;
+  tmp.getContext('2d').putImageData(img, 0, 0);
+  const sx = OW / gw, sy = OH / gh;
+  ctx.drawImage(tmp, u.x0 * sx, u.y0 * sy, w * sx, h * sy);
+}
+
+function paintPlace(ctx, country, unit, strong) {
+  if (unit) {
+    if (strong && unit.name && country.feature) { // show the whole country faintly around the province
+      const path = d3.geoPath(projection, ctx);
+      ctx.beginPath(); path(country.feature);
+      ctx.fillStyle = 'rgba(255, 181, 71, 0.13)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 226, 170, 0.7)';
+      ctx.lineWidth = OW / 2200;
+      ctx.stroke();
+    }
+    paintUnit(ctx, unit, strong ? [255, 181, 71, 120] : [255, 181, 71, 44], strong ? [255, 232, 180, 245] : null);
+  } else if (country.feature) {
+    const path = d3.geoPath(projection, ctx);
+    ctx.beginPath(); path(country.feature);
+    ctx.fillStyle = strong ? 'rgba(255, 181, 71, 0.42)' : 'rgba(255, 181, 71, 0.16)';
+    ctx.fill();
+    if (strong) { ctx.strokeStyle = 'rgba(255, 226, 170, 0.95)'; ctx.lineWidth = OW / 1400; ctx.stroke(); }
+  }
+}
+
+function markVisited(country, unit) {
+  const key = unit ?? country;
+  if (visited.has(key)) return;
+  visited.add(key);
+  paintPlace(vctx, country, unit, false);
+}
+
+function drawOverlay(country, unit) {
+  octx.clearRect(0, 0, OW, OH);
+  octx.drawImage(baseCanvas, 0, 0);
+  octx.drawImage(visitedCanvas, 0, 0);
+  if (country) paintPlace(octx, country, unit, true);
+  overlayTex.needsUpdate = true;
+}
+
+// ───────────────────────── satellite tiles for close-up views ─────────────────────────
+// Below a certain height the globe texture runs out of pixels, so real map tiles (Web Mercator) are
+// draped over the part of the globe the camera is looking at, at a level matching the zoom.
+
+const TILE_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const TILE_START = 1.25;   // camera height (globe radii) below which tiles appear
+const tileGroup = new THREE.Group();
+globe.add(tileGroup);
+const tiles = new Map();   // "z/x/y" → { mesh, z, ready, used }
+const tileLoader = new THREE.TextureLoader();
+tileLoader.setCrossOrigin('anonymous');
+let tileClock = 0, tileLevel = -1;
+let overlayMesh = null;
+
+function makeTile(z, x, y) {
+  const n = 2 ** z, seg = z <= 4 ? 12 : z <= 6 ? 8 : 4, R = 1.0006;
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= seg; j++) {
+    const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + j / seg)) / n)));
+    for (let i = 0; i <= seg; i++) {
+      const lon = ((x + i / seg) / n) * 2 * Math.PI - Math.PI;
+      pos.push(R * Math.cos(lat) * Math.sin(lon), R * Math.sin(lat), R * Math.cos(lat) * Math.cos(lon));
+      uv.push(i / seg, 1 - j / seg);
+    }
+  }
+  for (let j = 0; j < seg; j++) {
+    for (let i = 0; i < seg; i++) {
+      const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = z;
+  mesh.visible = false;
+  const tile = { mesh, z, ready: false, used: 0 };
+  tileLoader.load(TILE_URL(z, x, y), (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    mat.map = tex; mat.needsUpdate = true;
+    mesh.visible = true;
+    tile.ready = true;
+  }, undefined, () => { tile.ready = true; tile.failed = true; }); // offline or no imagery here: stay on the base map
+  tileGroup.add(mesh);
+  return tile;
+}
+
+function dropTile(key) {
+  const t = tiles.get(key);
+  tileGroup.remove(t.mesh);
+  t.mesh.geometry.dispose();
+  t.mesh.material.map?.dispose();
+  t.mesh.material.dispose();
+  tiles.delete(key);
+}
+
+const tileCentre = new THREE.Vector3();
+function updateTiles(dt) {
+  const h = camDist - 1;
+  // fade the whole layer in as the camera comes down
+  const fade = THREE.MathUtils.clamp((TILE_START - h) / 0.3, 0, 1);
+  for (const t of tiles.values()) {
+    if (t.mesh.material.map) t.mesh.material.opacity = Math.min(t.mesh.material.opacity + dt * 4, fade);
+  }
+  if ((tileClock += dt) < 0.2) return;
+  tileClock = 0;
+  if (h > TILE_START || flight) return;
+
+  tileCentre.copy(camDir).applyQuaternion(qTmp.copy(globe.quaternion).invert());
+  const lat = Math.asin(THREE.MathUtils.clamp(tileCentre.y, -1, 1)), lon = Math.atan2(tileCentre.x, tileCentre.z);
+  if (Math.abs(lat) > 1.4) return; // Web Mercator stops short of the poles
+  const cosLat = Math.cos(lat);
+  const wRad = Math.min(2 * h * halfV * camera.aspect, 2), hRad = Math.min(2 * h * halfV, 2); // ground in view
+  const z = THREE.MathUtils.clamp(Math.round(Math.log2((2 * Math.PI * cosLat * (innerWidth / 256)) / wRad) + 0.35), 3, 16);
+  const n = 2 ** z;
+  const cx = ((lon + Math.PI) / (2 * Math.PI)) * n, cy = ((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2) * n;
+  const perRad = n / (2 * Math.PI * cosLat);
+  const rx = Math.min(Math.ceil((wRad * perRad) / 2) + 1, 6), ry = Math.min(Math.ceil((hRad * perRad) / 2) + 1, 5);
+  const now = performance.now();
+  let pending = 0;
+  for (let ty = Math.max(Math.floor(cy) - ry, 0); ty <= Math.min(Math.floor(cy) + ry, n - 1); ty++) {
+    for (let dx = -rx; dx <= rx; dx++) {
+      const tx = (((Math.floor(cx) + dx) % n) + n) % n, key = `${z}/${tx}/${ty}`;
+      let t = tiles.get(key);
+      if (!t) tiles.set(key, (t = makeTile(z, tx, ty)));
+      t.used = now;
+      if (!t.ready) pending++;
+    }
+  }
+  tileLevel = z;
+  // coarser/finer leftovers stay until the new level has arrived; then trim to a modest cache
+  if (!pending) for (const [key, t] of tiles) if (t.z !== z) dropTile(key);
+  if (tiles.size > 220) {
+    const old = [...tiles].filter(([, t]) => t.used !== now).sort((a, b) => a[1].used - b[1].used);
+    for (const [key] of old.slice(0, tiles.size - 220)) dropTile(key);
+  }
+}
+
+// ───────────────────────── dart ─────────────────────────
+
+const dartMats = {
+  steel: new THREE.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 0.9, roughness: 0.25 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc9973f, metalness: 0.85, roughness: 0.35 }),
+  shaft: new THREE.MeshStandardMaterial({ color: 0x1b1d24, metalness: 0.3, roughness: 0.5 }),
+  flight: new THREE.MeshStandardMaterial({ color: 0xff5a4d, roughness: 0.6, side: THREE.DoubleSide, emissive: 0x5a120c }),
+};
+const dartGeo = (() => {
+  const along = (g) => g.rotateX(Math.PI / 2); // cylinder axis Y → Z, tip towards +Z
+  const tip = along(new THREE.ConeGeometry(0.007, 0.1, 12)).translate(0, 0, -0.05);
+  const barrel = along(new THREE.CylinderGeometry(0.017, 0.013, 0.15, 16)).translate(0, 0, -0.175);
+  const shaft = along(new THREE.CylinderGeometry(0.006, 0.008, 0.12, 10)).translate(0, 0, -0.31);
+  const s = new THREE.Shape();
+  s.moveTo(-0.3, 0); s.lineTo(-0.36, 0.055); s.lineTo(-0.47, 0.06); s.lineTo(-0.44, 0);
+  s.lineTo(-0.47, -0.06); s.lineTo(-0.36, -0.055); s.closePath();
+  const flightA = new THREE.ShapeGeometry(s).rotateY(-Math.PI / 2); // shape x → z
+  const flightB = flightA.clone().rotateZ(Math.PI / 2);
+  return { tip, barrel, shaft, flightA, flightB };
+})();
+
+// Origin is the very tip; the dart points along +Z (so lookAt aims it).
+function makeDart() {
+  const dart = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.add(
+    new THREE.Mesh(dartGeo.tip, dartMats.steel),
+    new THREE.Mesh(dartGeo.barrel, dartMats.brass),
+    new THREE.Mesh(dartGeo.shaft, dartMats.shaft),
+    new THREE.Mesh(dartGeo.flightA, dartMats.flight),
+    new THREE.Mesh(dartGeo.flightB, dartMats.flight),
+  );
+  dart.add(inner);
+  dart.userData.inner = inner;
+  return dart;
+}
+
+// ───────────────────────── state ─────────────────────────
+
+const Y_AXIS = new THREE.Vector3(0, 1, 0), X_AXIS = new THREE.Vector3(1, 0, 0);
+const qTmp = new THREE.Quaternion(), qCam = new THREE.Quaternion(), aimPoint = new THREE.Vector3();
+const rotY = (a) => new THREE.Quaternion().setFromAxisAngle(Y_AXIS, a);
+
+const IDLE_SPIN = reducedMotion ? 0.08 : 0.35; // rad/s
+let autoSpin = true;
+let flight = null;         // active throw
+let handDart = null;       // dart waiting to be thrown
+let handDelay = 0;         // seconds until a new dart appears in hand
+let aiming = null;         // pointer state while holding the dart
+let rotating = null;       // pointer state while dragging the globe
+let busy = false;          // ×10 run in progress
+const hand = new THREE.Vector3();
+const landed = [];         // darts stuck in the globe
+const rings = [];          // impact pulses
+const wobbles = [];        // darts still quivering
+let shake = null;
+let lives = 0;
+const tally = new Map();
+
+globe.quaternion.copy(rotY(-1.2)).premultiply(new THREE.Quaternion().setFromAxisAngle(X_AXIS, 0.28));
+
+function spawnHandDart() {
+  handDart = makeDart();
+  handDart.position.set(hand.x, hand.y - 0.6, hand.z);
+  scene.add(handDart);
+}
+
+// Rotation that carries globe-space point p to world direction d while keeping north "up" there.
+function alignQuat(p, d) {
+  const frame = (v) => {
+    const east = new THREE.Vector3().crossVectors(Y_AXIS, v);
+    if (east.lengthSq() < 1e-8) east.set(1, 0, 0);
+    east.normalize();
+    return new THREE.Matrix4().makeBasis(east, new THREE.Vector3().crossVectors(v, east), v);
+  };
+  const m = frame(d).multiply(frame(p).transpose());
+  return new THREE.Quaternion().setFromRotationMatrix(m);
+}
+
+// ───────────────────────── screen helpers ─────────────────────────
+
+const raycaster = new THREE.Raycaster();
+const unitSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+const ndc = new THREE.Vector2();
+
+function globeScreen() {
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  const r = (Math.tan(Math.asin(1 / camDist)) / halfV) * (innerHeight / 2);
+  return { cx, cy, r };
+}
+
+// Screen point → world direction on the globe's near side (clamped onto the disc if it misses).
+function aimToDir(x, y) {
+  const { cx, cy, r } = globeScreen();
+  let dx = x - cx, dy = y - cy;
+  const len = Math.hypot(dx, dy), max = r * 0.86;
+  if (len > max) { dx *= max / len; dy *= max / len; }
+  ndc.set(((cx + dx) / innerWidth) * 2 - 1, -((cy + dy) / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.ray.intersectSphere(unitSphere, new THREE.Vector3());
+  return (hit ?? new THREE.Vector3(0, 0, 1)).normalize();
+}
+
+function pointerToHandPlane(x, y) {
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const { origin, direction } = raycaster.ray;
+  return origin.clone().addScaledVector(direction, handD / -direction.dot(camDir));
+}
+
+function dartScreenPos() {
+  const v = (handDart ? handDart.position : hand).clone().project(camera);
+  return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
+}
+
+// ───────────────────────── throwing ─────────────────────────
+
+function throwDart(aim, { fast = false } = {}) {
+  if (flight) return Promise.resolve();
+  if (!handDart) spawnHandDart();
+  $('hint').classList.add('gone');
+  $('card').hidden = true;
+  for (const d of landed) d.userData.size = 0.42; // earlier darts shrink to pins
+
+  const country = pickCountry();
+  const { lon, lat, unit } = samplePlace(country);
+  const p = llToVec(lon, lat);
+  if (!aim) {
+    const { cx, cy, r } = globeScreen();
+    const a = Math.random() * Math.PI * 2, m = Math.sqrt(Math.random()) * 0.5 * r;
+    aim = { x: cx + Math.cos(a) * m, y: cy + Math.sin(a) * m };
+  }
+
+  const quick = fast || reducedMotion;
+  const T = fast ? 0.42 : reducedMotion ? 0.7 : 1.2;
+  // Aim is read against the pulled-back front view, which the camera returns to during the flight.
+  const cur = globeScreen();
+  const ox = (aim.x - cur.cx) / cur.r, oy = (aim.y - cur.cy) / cur.r;
+  camTarget = baseDist;
+  camDirTarget.copy(HOME_DIR);
+  if (quick) { camDist = baseDist; camDir.copy(HOME_DIR); }
+  const keepDist = camDist;
+  camDist = baseDist;
+  camera.position.set(0, 0, baseDist);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const home = globeScreen();
+  const d = aimToDir(home.cx + ox * home.r, home.cy + oy * home.r);
+  camDist = keepDist;
+  const qEnd = alignQuat(p, d);
+
+  // Whirl: the globe spins about the vertical axis by roughly `turns` and settles exactly on qEnd.
+  // Pick the amount of spin that needs the least extra tumbling to get there.
+  const baseA = quick ? Math.PI * 0.6 : Math.PI * 2.6;
+  const qStart = globe.quaternion.clone();
+  let A = baseA, best = Infinity;
+  for (let i = 0; i < 48; i++) {
+    const a = baseA + (i / 48) * Math.PI * 2;
+    const ang = qTmp.copy(qStart).premultiply(rotY(a)).angleTo(qEnd);
+    if (ang < best) { best = ang; A = a; }
+  }
+  const qA = qStart.clone().premultiply(rotY(A));
+
+  const dart = handDart;
+  handDart = null;
+  dart.userData.from = dart.scale.x;
+  dart.userData.to = fast ? 0.6 : 1;
+  const start = dart.position.clone();
+  const end = d.clone();
+  const ctrl = end.clone().addScaledVector(d, 0.95).add(new THREE.Vector3(0, -0.42, 0)); // rises into the globe from below
+
+  return new Promise((resolve) => {
+    flight = {
+      t: 0, T, A, qA, qEnd, dart, start, ctrl, end, d, p, country, unit, lon, lat, fast, resolve,
+      v0: (autoSpin ? IDLE_SPIN : 0) * T, v1: 0.28 * A,
+    };
+  });
+}
+
+const bez = new THREE.Vector3(), tan = new THREE.Vector3();
+function stepFlight(dt) {
+  const f = flight;
+  f.t += dt;
+  const u = Math.min(f.t / f.T, 1);
+
+  // globe: Hermite-eased spin angle (ends at 0) on top of a slerp onto the final pose
+  const u2 = u * u, u3 = u2 * u;
+  const phi = (2 * u3 - 3 * u2 + 1) * -f.A + (u3 - 2 * u2 + u) * f.v0 + (u3 - u2) * f.v1;
+  const e = u2 * (3 - 2 * u);
+  globe.quaternion.copy(f.qA).slerp(f.qEnd, e).premultiply(rotY(phi));
+
+  // dart: quadratic Bézier from the hand to the impact point, nose along the tangent
+  const k = u * (0.55 + 0.45 * u), ik = 1 - k;
+  bez.copy(f.start).multiplyScalar(ik * ik).addScaledVector(f.ctrl, 2 * ik * k).addScaledVector(f.end, k * k);
+  tan.copy(f.ctrl).sub(f.start).multiplyScalar(ik).addScaledVector(tan.clone().copy(f.end).sub(f.ctrl), k);
+  f.dart.position.copy(bez);
+  f.dart.lookAt(bez.clone().add(tan));
+  f.dart.rotateZ(f.t * 14);
+  f.dart.scale.setScalar(f.dart.userData.from + (f.dart.userData.to - f.dart.userData.from) * Math.min(u * 3, 1));
+
+  if (u >= 1) land(f);
+}
+
+function land(f) {
+  flight = null;
+  autoSpin = false;
+  globe.quaternion.copy(f.qEnd);
+  globe.updateMatrixWorld(true);
+
+  const dart = f.dart;
+  dart.position.copy(f.end);
+  dart.lookAt(f.end.clone().multiplyScalar(2).sub(f.ctrl)); // keep the angle it arrived at
+  globe.attach(dart);
+  dart.translateZ(0.03);
+  dart.userData.size = f.fast ? 0.6 : 1;
+  landed.push(dart);
+  if (landed.length > 140) globe.remove(landed.shift());
+  wobbles.push({ inner: dart.userData.inner, t: 0 });
+
+  const res = addResult(f);
+
+  // impact pulse + glowing dot at the birthplace, in the colour of the pull's rarity
+  const normal = f.p.clone();
+  const color = new THREE.Color(res.tier?.color ?? '#ffb547');
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.011, 20), new THREE.MeshBasicMaterial({ color }));
+  dot.position.copy(normal).multiplyScalar(1.004);
+  dot.lookAt(normal.clone().multiplyScalar(2));
+  globe.add(dot);
+  dart.userData.dot = dot;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.03, 0.038, 48),
+    new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  ring.position.copy(normal).multiplyScalar(1.006);
+  ring.lookAt(normal.clone().multiplyScalar(2));
+  ring.renderOrder = 60;
+  globe.add(ring);
+  rings.push({ mesh: ring, t: 0 });
+  shake = { dir: f.d.clone(), t: 0 };
+
+  markVisited(f.country, f.unit);
+  if (f.fast) { drawOverlay(f.country, f.unit); spawnHandDart(); }
+  else { focusResult(res); handDelay = 0.55; }
+  f.resolve(res);
+}
+
+// ───────────────────────── economy + rarity ─────────────────────────
+
+const ECON = window.ECON_DATA ?? {};
+// Rarity of a pull = how rich the country is (GDP per person at purchasing-power parity, else nominal),
+// ranked against every baby born that year: "how many newborns land somewhere richer than this?"
+const TIERS = [
+  { key: 'UR', stars: 5, name: 'Ultra rare', color: '#ff7ad9', richer: 0.01 },
+  { key: 'SSR', stars: 4, name: 'Super rare', color: '#ffc94a', richer: 0.05 },
+  { key: 'SR', stars: 3, name: 'Rare', color: '#b88cff', richer: 0.15 },
+  { key: 'R', stars: 2, name: 'Uncommon', color: '#5fb0ff', richer: 0.5 },
+  { key: 'N', stars: 1, name: 'Common', color: '#9aa3b2', richer: Infinity },
+];
+let worldWealth = 0; // birth-weighted average GDP per person
+const ratedCountries = [];
+{
+  for (const c of countries) {
+    c.econ = ECON[c.iso] ?? {};
+    c.wealth = c.econ.ppp ?? c.econ.gdp ?? null;
+    if (c.wealth != null) ratedCountries.push(c);
+  }
+  ratedCountries.sort((x, y) => y.wealth - x.wealth);
+  let richer = 0, sum = 0;
+  for (const c of ratedCountries) {
+    c.richerBefore = richer / total;
+    richer += c.births;
+    sum += c.wealth * c.births;
+  }
+  worldWealth = sum / richer;
+}
+// Share of newborns whose country is richer than this GDP per person, and the tier that goes with it.
+function richerShare(wealth) {
+  const c = ratedCountries.find((k) => k.wealth <= wealth);
+  return c ? c.richerBefore : 1;
+}
+const tierOf = (wealth) => (wealth == null ? null : TIERS.find((t) => richerShare(wealth) < t.richer));
+const starsOf = (tier) => (tier ? '★'.repeat(tier.stars) : '☆');
+
+const usd = (n) => {
+  if (n == null) return 'n/a';
+  if (n >= 1e12) return `$${(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)} trillion`;
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)} billion`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million`;
+  return `$${fmt(Math.round(n))}`;
+};
+
+// ───────────────────────── results, card, stats panel ─────────────────────────
+
+const flagOf = (iso) => String.fromCodePoint(...[...iso].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
+
+function paceOf(births) {
+  const secs = (365 * 86400) / births;
+  if (secs < 1) return `${(1 / secs).toFixed(1)} babies a second`;
+  if (secs < 90) return `a baby every ${secs.toFixed(secs < 10 ? 1 : 0)} s`;
+  if (secs < 5400) return `a baby every ${Math.round(secs / 60)} min`;
+  if (secs < 172800) return `a baby every ${Math.round(secs / 3600)} h`;
+  return `a baby every ${Math.round(secs / 86400)} days`;
+}
+
+const approx = (n) => {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million`;
+  const mag = 10 ** Math.max(Math.floor(Math.log10(Math.max(n, 1))) - 1, 0);
+  return fmt(Math.round(n / mag) * mag);
+};
+const oneInText = (share) => { const x = 1 / share; return `1 in ${x < 100 ? x.toFixed(1) : fmt(Math.round(x))}`; };
+let maxShare = 0;
+const results = [];
+let shown = null; // the result currently on the card
+
+function addResult(f) {
+  const c = f.country, unit = f.unit;
+  const sub = unit?.name && unit.name !== c.name ? unit.name : null;
+  const res = {
+    n: ++lives, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
+    share: shareOf(c, unit),
+    ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average
+    wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
+    title: unit?.name ?? c.name,
+    where: sub ? [unit.parent !== sub && unit.parent, c.name].filter(Boolean).join(' · ') : '',
+    city: nearestCity(f.lon, f.lat),
+  };
+  res.tier = tierOf(res.wealth);
+  results.push(res);
+  tally.set(c, (tally.get(c) ?? 0) + 1);
+  renderStats(res);
+  return res;
+}
+
+// Find the city's English Wikipedia article by looking for pages located right at the city.
+const wikiCache = new Map();
+function wikiSearchUrl(res) {
+  return `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(`${res.city.name} ${res.country.name}`)}`;
+}
+async function wikiUrl(res) {
+  const city = res.city, key = `${city.name}|${city.lon}|${city.lat}`;
+  if (wikiCache.has(key)) return wikiCache.get(key);
+  let url = wikiSearchUrl(res);
+  try {
+    const api = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${city.lat}%7C${city.lon}&gsradius=10000&gslimit=100&format=json&origin=*`;
+    const hits = (await (await fetch(api)).json()).query.geosearch;
+    const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const n = norm(city.name);
+    const hit = hits.find((h) => norm(h.title) === n) ?? hits.find((h) => norm(h.title).startsWith(`${n},`))
+      ?? hits.find((h) => norm(h.title).startsWith(`${n} (`)) ?? hits.find((h) => norm(h.title).startsWith(`${n} `));
+    if (hit) url = `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`;
+  } catch { /* offline: keep the search link */ }
+  wikiCache.set(key, url);
+  return url;
+}
+
+function link(text, href, title) {
+  const a = document.createElement('a');
+  a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener';
+  if (title) a.title = title;
+  return a;
+}
+
+function showCard(res) {
+  shown = res;
+  const c = res.country, unit = res.unit, e = c.econ;
+  const card = $('card');
+  card.dataset.tier = res.tier?.key ?? 'none';
+  $('card-kicker').textContent = `Life #${res.n} · you were born in`;
+  $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : 'unrated';
+  $('card-tier').title = res.tier
+    ? `${res.tier.name}: ${(richerShare(res.wealth) * 100).toFixed(richerShare(res.wealth) < 0.1 ? 1 : 0)}% of babies are born in a richer country than this`
+    : 'No GDP figure for this place';
+  $('card-flag').textContent = flagOf(c.iso);
+  $('card-name').textContent = res.title;
+  $('card-sub').textContent = res.where;
+  $('card-sub').hidden = !res.where;
+  const pct = res.share * 100;
+  $('card-pct').textContent = pct >= 0.1 ? `${pct.toFixed(2)}%` : `${pct.toPrecision(2)}%`;
+  $('card-onein').textContent = oneInText(res.share);
+  $('odds-fill').style.width = `${Math.min(Math.sqrt(res.share / maxShare), 1) * 100}%`;
+
+  const people = unit ? unit.pop : c.gridPop;
+  const rows = unit?.name
+    ? [['Births here (est.)', `≈ ${approx(c.births * unit.pop / c.gridPop)}`], ['People living here', `≈ ${approx(unit.pop)}`]]
+    : [[`Births in ${year}`, fmt(c.births)], ['Pace', paceOf(c.births)]];
+  const local = res.ratio !== 1; // we have a regional GDP estimate for this place
+  const unitOf = e.ppp != null ? ' PPP' : '';
+  rows.push(
+    [local ? 'GDP per person here' : 'GDP per person', res.wealth != null ? `${local ? '≈ ' : ''}${usd(res.wealth)}${unitOf}` : 'n/a'],
+    local ? [`${c.name} average`, `${usd(c.wealth)}${unitOf}`] : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
+  );
+  if (local) rows.push(['Income per person (est.)', e.gni != null ? `≈ ${usd(e.gni * res.ratio)} a year` : 'n/a']);
+  rows.push(
+    ['Economy here (est.)', e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : 'n/a'],
+    ['Life expectancy', e.life != null ? `${e.life.toFixed(1)} years` : 'n/a'],
+    ['Reach age 5', e.u5 != null ? `${(100 - e.u5 / 10).toFixed(1)}%` : 'n/a'],
+    unit?.name ? [`All of ${c.name}`, `${fmt(c.births)} births`] : ['Rank by births', `#${c.rank} of ${countries.length}`],
+  );
+  const dl = $('card-stats');
+  dl.textContent = '';
+  for (const [label, value] of rows) {
+    const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = label; dd.textContent = value;
+    div.append(dt, dd); dl.append(div);
+  }
+  // where exactly: nearest city (→ Wikipedia) and the spot itself (→ map)
+  const { lat, lon, city } = res;
+  const coords = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+  const osm = `https://www.openstreetmap.org/?mlat=${lat.toFixed(4)}&mlon=${lon.toFixed(4)}#map=9/${lat.toFixed(3)}/${lon.toFixed(3)}`;
+  const spot = $('card-spot');
+  spot.textContent = '';
+  if (city) {
+    const a = link(city.name, wikiSearchUrl(res), `${city.name} on Wikipedia`);
+    spot.append(city.km < 8 ? 'Landed in ' : `Landed ${Math.round(city.km)} km from `, a, ' · ');
+    wikiUrl(res).then((url) => { a.href = url; });
+  } else spot.append('Landed at ');
+  spot.append(link(city ? 'map' : coords, osm, `${coords} — open this spot on OpenStreetMap`));
+  card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
+}
+
+// How close the camera goes: tight for a small district, wider for a big province.
+function zoomDist(res) {
+  const u = res.unit;
+  let ext = 12;
+  if (u) ext = Math.max((u.x1 - u.x0 + 1) * 0.1 * Math.cos((res.lat * Math.PI) / 180), (u.y1 - u.y0 + 1) * 0.1);
+  const span = (THREE.MathUtils.clamp(ext * 2.6, 14, 80) * Math.PI) / 180;
+  return THREE.MathUtils.clamp(1 + span / (2 * halfV * Math.min(1, camera.aspect)), 1.22, baseDist * 0.85);
+}
+
+// Fly the camera to a result, highlight it and show its card.
+function focusResult(res) {
+  autoSpin = false;
+  drawOverlay(res.country, res.unit);
+  showCard(res);
+  camDirTarget.copy(res.p).applyQuaternion(globe.quaternion).normalize();
+  camDirTarget.y = THREE.MathUtils.clamp(camDirTarget.y, -0.96, 0.96);
+  camDirTarget.normalize();
+  camTarget = zoomDist(res);
+}
+
+function pullButton(el, label, res, detail) {
+  el.hidden = !res;
+  if (!res) return;
+  el.dataset.tier = res.tier?.key ?? 'none';
+  el.textContent = '';
+  const k = document.createElement('small'); k.textContent = label;
+  const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${res.title}`;
+  const d = document.createElement('em'); d.textContent = detail;
+  el.append(k, t, d);
+  el.onclick = () => { if (!flight && !busy) focusResult(res); };
+}
+
+function renderStats(latest) {
+  $('tally').hidden = false;
+  $('tally-count').textContent = `${lives} ${lives === 1 ? 'life' : 'lives'}`;
+  const row = $('tier-row');
+  row.textContent = '';
+  for (const t of TIERS) {
+    const n = results.filter((r) => r.tier === t).length;
+    const chip = document.createElement('span');
+    chip.dataset.tier = t.key;
+    chip.className = n ? 'on' : '';
+    chip.textContent = `${t.key} ${n}`;
+    chip.title = `${t.name} (${starsOf(t)})`;
+    row.append(chip);
+  }
+  const rated = results.filter((r) => r.wealth != null);
+  const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
+  const rarest = results.reduce((b, r) => (!b || r.share < b.share ? r : b), null);
+  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)} per person`);
+  pullButton($('rare-pull'), 'Rarest spot', rarest, rarest && oneInText(rarest.share));
+  const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
+  $('avg-line').textContent = rated.length
+    ? `Your average: ${usd(avg)} per person · all newborns: ${usd(worldWealth)}` : '';
+
+  const list = $('tally-list');
+  list.textContent = '';
+  for (const [k, n] of [...tally].sort((x, y) => y[1] - x[1] || x[0].rank - y[0].rank)) {
+    const li = document.createElement('li');
+    if (k === latest?.country) li.className = 'fresh';
+    const f = document.createElement('span'); f.textContent = flagOf(k.iso);
+    const nm = document.createElement('span'); nm.textContent = k.name;
+    const b = document.createElement('b'); b.textContent = `×${n}`;
+    li.append(f, nm, b);
+    list.append(li);
+  }
+}
+
+function reset() {
+  if (flight || busy) return;
+  for (const d of landed) { globe.remove(d); globe.remove(d.userData.dot); }
+  landed.length = 0;
+  for (const r of rings) globe.remove(r.mesh);
+  rings.length = 0;
+  visited.clear(); vctx.clearRect(0, 0, OW, OH); tally.clear(); lives = 0;
+  results.length = 0; shown = null;
+  drawOverlay(null);
+  $('card').hidden = true; $('tally').hidden = true;
+  $('hint').classList.remove('gone');
+  autoSpin = true;
+  camTarget = baseDist;
+  camDirTarget.copy(HOME_DIR);
+}
+
+// ───────────────────────── 10× roll ─────────────────────────
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function showGacha(pulls) {
+  const grid = $('gacha-grid');
+  grid.textContent = '';
+  const top = Math.max(...pulls.map((r) => r.tier?.stars ?? 0));
+  pulls.forEach((res, i) => {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'tile';
+    tile.dataset.tier = res.tier?.key ?? 'none';
+    const stars = document.createElement('div'); stars.className = 'tile-stars'; stars.textContent = starsOf(res.tier);
+    const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.textContent = flagOf(res.country.iso);
+    const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
+    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = res.title === res.country.name ? '' : res.country.name;
+    const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = res.wealth != null ? usd(res.wealth) : 'n/a';
+    const face = document.createElement('div'); face.className = 'tile-face';
+    face.append(stars, flag, name, sub, gdp);
+    tile.append(face);
+    tile.onclick = () => { $('gacha').hidden = true; focusResult(res); };
+    grid.append(tile);
+    // better pulls are held back a beat, like any self-respecting gacha
+    const stars5 = res.tier?.stars ?? 0;
+    setTimeout(() => {
+      tile.classList.add('shown');
+      if (stars5 >= 3 && stars5 === top) tile.classList.add('best');
+    }, reducedMotion ? 0 : 250 + i * 190 + (stars5 >= 4 ? 120 : 0));
+  });
+  const rated = pulls.filter((r) => r.wealth != null);
+  const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
+  const counts = TIERS.map((t) => [t.key, pulls.filter((r) => r.tier === t).length]).filter(([, n]) => n).map(([k, n]) => `${n}× ${k}`);
+  $('gacha-summary').textContent = best
+    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.title === best.country.name ? '' : `, ${best.country.name}`} — ${usd(best.wealth)} per person.  ${counts.join(' · ')}`
+    : counts.join(' · ');
+  $('gacha').hidden = false;
+}
+
+async function roll10() {
+  if (busy || flight) return;
+  busy = true;
+  $('throw').disabled = $('throw10').disabled = true;
+  $('gacha').hidden = true;
+  $('card').hidden = true;
+  const pulls = [];
+  for (let i = 0; i < 10; i++) pulls.push(await throwDart(null, { fast: true }));
+  await sleep(reducedMotion ? 0 : 350);
+  showGacha(pulls);
+  busy = false;
+  $('throw').disabled = $('throw10').disabled = false;
+}
+
+$('throw').addEventListener('click', () => { if (!busy) throwDart(); });
+$('throw10').addEventListener('click', roll10);
+$('gacha-again').addEventListener('click', roll10);
+$('gacha-close').addEventListener('click', () => { $('gacha').hidden = true; });
+$('reset').addEventListener('click', reset);
+addEventListener('keydown', (ev) => {
+  if (ev.code === 'Escape') $('gacha').hidden = true;
+  if (ev.target.closest?.('button, a')) return; // let Space/Enter press the focused control
+  if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden) {
+    ev.preventDefault();
+    throwDart();
+  }
+});
+
+// ───────────────────────── pointer: flick the dart / drag the globe / tap to aim ─────────────────────────
+
+const MIN_DIST = 1.012;
+const pointers = new Map(); // active touches/buttons, for pinch-to-zoom
+let pinch = null;
+const zoomBy = (factor) => {
+  autoSpin = false;
+  camTarget = THREE.MathUtils.clamp(1 + (camTarget - 1) * factor, MIN_DIST, baseDist * 1.15);
+};
+const pinchSpan = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+
+canvas.addEventListener('pointerdown', (ev) => {
+  if (busy) return;
+  canvas.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pointers.size === 2) { // second finger down: this is a pinch, not a throw or a drag
+    pinch = { span: pinchSpan() };
+    aiming = null; rotating = null;
+    canvas.classList.remove('aiming');
+    return;
+  }
+  const ds = dartScreenPos();
+  const nearDart = handDart && !flight && Math.hypot(ev.clientX - ds.x, ev.clientY - ds.y) < 120;
+  if (nearDart) {
+    aiming = { samples: [{ t: performance.now(), x: ev.clientX, y: ev.clientY }] };
+    canvas.classList.add('aiming');
+  } else {
+    rotating = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, moved: 0 };
+  }
+});
+
+canvas.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  if (flight || busy) return;
+  zoomBy(Math.exp(THREE.MathUtils.clamp(ev.deltaY, -120, 120) * (ev.ctrlKey ? 0.012 : 0.0022))); // ctrlKey = trackpad pinch
+}, { passive: false });
+
+canvas.addEventListener('pointermove', (ev) => {
+  if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && pointers.size === 2) {
+    const span = pinchSpan();
+    if (span > 0 && !flight) zoomBy(pinch.span / span);
+    pinch.span = span;
+  } else if (aiming) {
+    aiming.samples.push({ t: performance.now(), x: ev.clientX, y: ev.clientY });
+    if (aiming.samples.length > 12) aiming.samples.shift();
+    aiming.pos = pointerToHandPlane(ev.clientX, ev.clientY);
+  } else if (rotating) {
+    const dx = ev.clientX - rotating.x, dy = ev.clientY - rotating.y;
+    rotating.x = ev.clientX; rotating.y = ev.clientY;
+    rotating.moved += Math.abs(dx) + Math.abs(dy);
+    if (!flight && rotating.moved > 6) {
+      // the point under the cursor follows it, whatever the zoom; axes are the camera's own
+      autoSpin = false;
+      const k = Math.min(1 / globeScreen().r, ((camDist - 1) * 2 * halfV) / innerHeight);
+      globe.quaternion
+        .premultiply(qTmp.setFromAxisAngle(aimPoint.set(0, 1, 0).applyQuaternion(camera.quaternion), dx * k))
+        .premultiply(qTmp.setFromAxisAngle(aimPoint.set(1, 0, 0).applyQuaternion(camera.quaternion), dy * k));
+    }
+  }
+});
+
+function endPointer(ev) {
+  pointers.delete(ev.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; return; }
+  if (aiming) {
+    const s = aiming.samples, last = s[s.length - 1];
+    const first = s.find((q) => last.t - q.t < 110) ?? s[0];
+    const dtm = Math.max(last.t - first.t, 1);
+    const vx = (last.x - first.x) / dtm, vy = (last.y - first.y) / dtm; // px per ms
+    const speed = Math.hypot(vx, vy);
+    aiming = null;
+    canvas.classList.remove('aiming');
+    if (speed > 0.25 && vy < 0) {
+      // Extend the flick: where its line passes closest to the globe's centre is where you aimed.
+      const { cx, cy, r } = globeScreen();
+      const ux = vx / speed, uy = vy / speed;
+      const along = Math.max((cx - last.x) * ux + (cy - last.y) * uy, 0);
+      const lift = THREE.MathUtils.clamp((speed - 1.4) * 0.22, -0.3, 0.35) * r; // harder flick carries further
+      throwDart({ x: last.x + ux * (along + lift), y: last.y + uy * (along + lift) });
+    }
+  } else if (rotating) {
+    const tap = rotating.moved <= 6;
+    rotating = null;
+    if (tap && !flight && ev.type === 'pointerup' && camDist > baseDist * 0.8) {
+      const { cx, cy, r } = globeScreen();
+      if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < r) throwDart({ x: ev.clientX, y: ev.clientY });
+    }
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+// ───────────────────────── frame loop ─────────────────────────
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const fit = Math.min(halfV, halfV * camera.aspect);
+  baseDist = 1 / (0.6 * fit);
+  if (autoSpin || flight) camTarget = baseDist;
+  else if (shown) camTarget = zoomDist(shown);
+}
+addEventListener('resize', resize);
+
+const clock = new THREE.Clock();
+let time = 0;
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  time += dt;
+
+  const ease = 1 - Math.exp(-dt * 3.2);
+  camDist += (camTarget - camDist) * ease;
+  qTmp.setFromUnitVectors(camDir, camDirTarget);
+  camDir.applyQuaternion(qCam.identity().slerp(qTmp, ease)).normalize();
+  camera.position.copy(camDir).multiplyScalar(camDist);
+  camera.lookAt(0, 0, 0);
+  const near = Math.max(0.001, (camDist - 1) * 0.2);
+  if (Math.abs(near - camera.near) > near * 0.05) { camera.near = near; camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
+  updateTiles(dt);
+  // the waiting dart floats in front of the camera, closer (and smaller) when zoomed in on the surface
+  handD = Math.min(2, (camDist - 1) * 0.62);
+  hand.set(0, -0.68 * handD * halfV, -handD).applyMatrix4(camera.matrixWorld);
+  // darts and markers keep their on-screen size as the camera closes in
+  const zf = THREE.MathUtils.clamp((camDist - 1) / (baseDist - 1), 0.001, 1);
+  if (overlayMesh) overlayMesh.material.opacity = THREE.MathUtils.clamp(0.3 + (camDist - 1) * 1.4, 0.3, 1); // let the imagery show through up close
+  for (const d of landed) {
+    if (d === flight?.dart) continue;
+    d.scale.setScalar(d.userData.size * zf);
+    d.userData.dot?.scale.setScalar(Math.min(zf * 2.2, 1));
+  }
+
+  if (flight) stepFlight(dt);
+  else if (autoSpin && !rotating) globe.quaternion.premultiply(rotY(IDLE_SPIN * dt));
+
+  if (!handDart && !flight && handDelay > 0 && (handDelay -= dt) <= 0) spawnHandDart();
+  if (handDart) {
+    const goal = aiming?.pos ?? hand;
+    handDart.position.lerp(goal, 1 - Math.exp(-dt * (aiming ? 30 : 9)));
+    handDart.lookAt(aimPoint.set(0, 0.45 * handD, -(handD + 0.6 * handD + 1)).applyMatrix4(camera.matrixWorld));
+    handDart.scale.setScalar(handD / 2);
+    handDart.rotateZ(Math.sin(time * 1.6) * 0.08);
+    if (!aiming) handDart.position.y += Math.sin(time * 2.2) * 0.0006;
+  }
+
+  for (let i = wobbles.length - 1; i >= 0; i--) {
+    const w = wobbles[i];
+    w.t += dt;
+    const a = 0.22 * Math.exp(-w.t * 7) * Math.sin(w.t * 46);
+    w.inner.rotation.set(a, a * 0.5, 0);
+    if (w.t > 1) { w.inner.rotation.set(0, 0, 0); wobbles.splice(i, 1); }
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.t += dt;
+    const u = r.t / 1.1;
+    r.mesh.scale.setScalar((1 + u * 7) * Math.min(zf * 2.2, 1));
+    r.mesh.material.opacity = Math.max(1 - u, 0);
+    if (u >= 1) { globe.remove(r.mesh); rings.splice(i, 1); }
+  }
+  if (shake) {
+    shake.t += dt;
+    globe.position.copy(shake.dir).multiplyScalar(-0.035 * Math.exp(-shake.t * 9) * Math.cos(shake.t * 34));
+    if (shake.t > 0.8) { globe.position.set(0, 0, 0); shake = null; }
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// ───────────────────────── boot ─────────────────────────
+
+async function boot() {
+  $('year').textContent = year;
+  document.querySelectorAll('.yr').forEach((el) => (el.textContent = year));
+  $('total').textContent = fmt(total);
+
+  const [atlas, map, bump, water] = await Promise.all([
+    fetch('data/countries-50m.json', { cache: 'no-cache' }).then((r) => r.json()),
+    // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), 4K otherwise
+    loadTex(renderer.capabilities.maxTextureSize >= 8192 && Math.max(innerWidth, innerHeight) >= 900
+      ? 'textures/earth-day-8k.jpg' : 'textures/earth-blue-marble.jpg', true),
+    loadTex('textures/earth-topology.png'),
+    loadTex('textures/earth-water.png'),
+    loadGrid(),
+    loadCities(),
+  ]);
+  for (const c of countries) {
+    if (c.units) for (const u of c.units) maxShare = Math.max(maxShare, shareOf(c, u));
+    else maxShare = Math.max(maxShare, shareOf(c, null));
+  }
+
+  const features = new Map(topojson.feature(atlas, atlas.objects.countries).features.map((f) => [f.properties.name, f]));
+  for (const c of countries) if (c.shape) c.feature = features.get(c.shape);
+
+  const earth = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 64),
+    new THREE.MeshPhongMaterial({
+      map, bumpMap: bump, bumpScale: 1.6, specularMap: water,
+      specular: new THREE.Color(0x4a5a70), shininess: 14,
+    }),
+  );
+  earth.rotation.y = -Math.PI / 2; // put longitude 0 on +Z to match llToVec
+  globe.add(earth);
+
+  const bctx = baseCanvas.getContext('2d');
+  bctx.beginPath();
+  d3.geoPath(projection, bctx)(topojson.mesh(atlas, atlas.objects.countries));
+  bctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+  bctx.lineWidth = OW / 3400;
+  bctx.stroke();
+  const overlay = new THREE.Mesh(
+    new THREE.SphereGeometry(1.002, 96, 64),
+    new THREE.MeshBasicMaterial({ map: overlayTex, transparent: true, depthWrite: false }),
+  );
+  overlay.rotation.y = -Math.PI / 2;
+  overlay.renderOrder = 50; // above the satellite tiles
+  overlayMesh = overlay;
+  globe.add(overlay);
+  drawOverlay(null);
+
+  resize();
+  camDist = camTarget = baseDist;
+  tick();
+  spawnHandDart();
+  $('loading').classList.add('done');
+}
+
+boot().catch((err) => {
+  console.error(err);
+  $('loading').textContent = 'Could not load the globe — serve this folder over http: python3 -m http.server 4173';
+});
+
+// Small hooks for checking the simulator from the console.
+window.reborn = { tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

@@ -1,0 +1,42 @@
+# Reborn
+
+Throw a dart at the globe and be born somewhere on Earth, with the odds real babies face.
+
+- The country is drawn by its share of 2026 births (UN World Population Prospects 2024, via Wikipedia).
+- The spot inside the country is drawn from a 0.1° population grid (GHS-POP 2025), and named by province,
+  district and nearest city.
+- Each landing shows GDP per person (World Bank, scaled locally with Kummu et al. district estimates),
+  income, life expectancy and child survival, and gets a rarity tier by how rich the place is.
+
+## Run locally
+
+```bash
+python3 -m http.server 4173
+```
+
+Then open http://localhost:4173.
+
+## Rebuild the data
+
+The app only needs the files in `data/`. To regenerate them:
+
+| Output | Script | Needs |
+| --- | --- | --- |
+| `data/births.js` | `node tools/build-data.mjs` | `data/source.wiki` (Wikipedia wikitext) |
+| `data/econ.js` | `node tools/build-econ.mjs` | World Bank API |
+| `data/cities.json` | `python3 tools/build_cities.py cities15000.txt` | GeoNames dump |
+| population grid | `python3 tools/build_pop_grid.py ghs.tif cache/pop01.npy` | GHS-POP 30 arc-second raster |
+| GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |
+| `data/units.*`, `data/pop.png` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
+
+Source URLs are in the header of each script.
+
+## Deploy
+
+Hosted on Cloudflare Workers static assets at https://reborn.ieb.app. Pushing to `main` deploys.
+
+## Credits
+
+Births: UN WPP 2024 / Wikipedia · Population: GHS-POP (JRC) · Boundaries: Natural Earth, geoBoundaries ·
+Cities: GeoNames · Economy: World Bank; Kummu et al. · Globe: NASA Blue Marble, Solar System Scope ·
+Close-up imagery: Esri World Imagery.

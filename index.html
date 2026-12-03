@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reborn — where on Earth would you be born?</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Spinning globe. Throw the dart to be born somewhere on Earth."></canvas>
+
+<header class="brand">
+  <h1>Reborn</h1>
+  <p>Throw a dart at the world. Every baby born in <span id="year">2026</span> is equally likely to be you.</p>
+</header>
+
+<section id="card" class="card" hidden aria-live="polite">
+  <div class="card-top"><span class="card-kicker" id="card-kicker"></span><span class="tier-badge" id="card-tier"></span></div>
+  <div class="card-title"><span class="flag" id="card-flag"></span><span id="card-name"></span></div>
+  <div class="card-sub" id="card-sub" hidden></div>
+  <div class="card-odds">
+    <div class="odds-bar"><i id="odds-fill"></i></div>
+    <div class="odds-text"><b id="card-pct"></b> of all births · <span id="card-onein"></span></div>
+  </div>
+  <dl class="stats" id="card-stats"></dl>
+  <div class="card-spot" id="card-spot"></div>
+  <div class="card-note">National figures: World Bank. Local GDP is scaled from district-level estimates (Kummu et al.); life expectancy and survival are national.</div>
+</section>
+
+<aside id="tally" class="tally" hidden>
+  <div class="tally-head"><span id="tally-count">0 lives</span><button id="reset" type="button">Reset</button></div>
+  <div class="tier-row" id="tier-row"></div>
+  <button class="pull" id="best-pull" type="button" hidden></button>
+  <button class="pull" id="rare-pull" type="button" hidden></button>
+  <div class="avg-line" id="avg-line"></div>
+  <ol id="tally-list"></ol>
+</aside>
+
+<div id="gacha" class="gacha" hidden>
+  <div class="gacha-box" role="dialog" aria-label="Ten lives">
+    <h2>Ten lives</h2>
+    <div class="gacha-grid" id="gacha-grid"></div>
+    <p class="gacha-summary" id="gacha-summary"></p>
+    <div class="gacha-actions">
+      <button id="gacha-again" type="button" class="primary">Roll 10× again</button>
+      <button id="gacha-close" type="button">Close</button>
+    </div>
+    <p class="gacha-note">Stars rank the place's GDP per person against where all of this year's babies are born. Tap a life to visit it.</p>
+  </div>
+</div>
+
+<div id="hint" class="hint">Flick the dart at the globe — or tap where you aim · drag to turn, scroll to zoom</div>
+
+<div class="controls">
+  <button id="throw" type="button" class="primary">Throw <kbd>Space</kbd></button>
+  <button id="throw10" type="button">10× Roll</button>
+</div>
+
+<footer class="credit">
+  Birth numbers: UN World Population Prospects 2024 via
+  <a href="https://en.wikipedia.org/wiki/List_of_countries_by_number_of_births" target="_blank" rel="noopener">Wikipedia</a>
+  · <span id="total"></span> births worldwide
+  · Where people live: <a href="https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php" target="_blank" rel="noopener">GHS-POP 2025</a>
+  · Boundaries: Natural Earth, geoBoundaries · Cities: GeoNames · Economy: World Bank · Close-up imagery: Esri, Maxar, Earthstar Geographics
+</footer>
+
+<div id="loading" class="loading">Loading the world…</div>
+
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="data/births.js"></script>
+<script src="data/econ.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
