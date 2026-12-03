@@ -534,31 +534,75 @@ function drawOverlay(country, unit) {
 }
 const redrawOverlay = () => drawOverlay(shown?.country ?? null, shown?.unit ?? null);
 
-// The area in play (or the one being drawn), as a dashed outline on the globe.
-function drawArea(ctx) {
+// The area in play (or the one being drawn). Its outline is real geometry on the globe, a ribbon kept a few
+// pixels wide at any zoom, so it stays sharp close up; only the faint fill is painted into the overlay texture.
+const areaLine = new THREE.Mesh(new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({ color: 0x8fe0ff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+areaLine.renderOrder = 70;
+areaLine.frustumCulled = false;
+globe.add(areaLine);
+const areaCorners = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+  color: 0xdff6ff, size: 9 * renderer.getPixelRatio(), sizeAttenuation: false, depthWrite: false,
+  map: (() => { // a round dot with a dark rim
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(16, 16, 13, 0, Math.PI * 2); cx.fill();
+    cx.lineWidth = 3; cx.strokeStyle = 'rgba(8, 30, 44, 0.9)'; cx.stroke();
+    return new THREE.CanvasTexture(cv);
+  })(),
+  alphaTest: 0.5,
+}));
+areaCorners.renderOrder = 71;
+areaCorners.frustumCulled = false;
+globe.add(areaCorners);
+let areaPath = [], areaWidth = 0; // outline as unit vectors along great circles; ribbon width it was last built at
+
+function syncArea() {
   const ring = drawing ? drawing.pts : settings.area;
-  if (!ring?.length) return;
-  const path = d3.geoPath(projection, ctx);
-  ctx.save();
-  ctx.lineWidth = OW / 1500;
-  ctx.strokeStyle = 'rgba(120, 220, 255, 0.95)';
-  ctx.setLineDash([OW / 260, OW / 420]);
-  ctx.beginPath();
-  if (!drawing) {
-    path(areaGeo(ring));
-    ctx.fillStyle = 'rgba(120, 220, 255, 0.08)';
-    ctx.fill();
-  } else if (ring.length > 1) path({ type: 'LineString', coordinates: ring.length > 2 ? [...ring, ring[0]] : ring });
-  ctx.stroke();
-  ctx.setLineDash([]);
-  if (drawing) {
-    ctx.fillStyle = 'rgba(190, 240, 255, 1)';
-    for (const pt of ring) {
-      const [x, y] = projection(pt);
-      ctx.beginPath(); ctx.arc(x, y, OW / 900, 0, Math.PI * 2); ctx.fill();
+  areaPath = [];
+  const corners = [];
+  if (ring?.length) {
+    const pts = ring.length > 2 ? [...ring, ring[0]] : ring;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const steps = Math.max(1, Math.ceil((d3.geoDistance(pts[i], pts[i + 1]) * 180) / Math.PI / 0.75));
+      const at = d3.geoInterpolate(pts[i], pts[i + 1]);
+      for (let k = i ? 1 : 0; k <= steps; k++) { const [lon, lat] = at(k / steps); areaPath.push(llToVec(lon, lat)); }
     }
+    if (drawing) for (const [lon, lat] of ring) { const v = llToVec(lon, lat, 1.0045); corners.push(v.x, v.y, v.z); }
   }
-  ctx.restore();
+  areaCorners.geometry.dispose();
+  areaCorners.geometry = new THREE.BufferGeometry();
+  areaCorners.geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+  areaCorners.visible = corners.length > 0;
+  areaWidth = 0; // forces the ribbon to be rebuilt on the next frame
+}
+
+const ribA = new THREE.Vector3(), ribB = new THREE.Vector3();
+function buildAreaRibbon(width) {
+  areaWidth = width;
+  const n = areaPath.length, pos = [], idx = [];
+  for (let i = 0; i < n; i++) {
+    const p = areaPath[i];
+    ribA.copy(areaPath[Math.min(i + 1, n - 1)]).sub(areaPath[Math.max(i - 1, 0)]); // along the line
+    ribB.crossVectors(p, ribA).normalize().multiplyScalar(width / 2);               // across it, on the surface
+    pos.push(p.x * 1.004 + ribB.x, p.y * 1.004 + ribB.y, p.z * 1.004 + ribB.z, p.x * 1.004 - ribB.x, p.y * 1.004 - ribB.y, p.z * 1.004 - ribB.z);
+    if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  areaLine.geometry.dispose();
+  areaLine.geometry = new THREE.BufferGeometry();
+  areaLine.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  areaLine.geometry.setIndex(idx);
+  areaLine.visible = n > 1;
+}
+
+function drawArea(ctx) {
+  syncArea();
+  if (drawing || !settings.area) return;
+  ctx.beginPath();
+  d3.geoPath(projection, ctx)(areaGeo(settings.area));
+  ctx.fillStyle = 'rgba(120, 220, 255, 0.07)';
+  ctx.fill();
 }
 
 // ───────────────────────── satellite tiles for close-up views ─────────────────────────
@@ -1742,6 +1786,10 @@ function tick() {
   if (Math.abs(near - camera.near) > near * 0.05) { camera.near = near; camera.updateProjectionMatrix(); }
   camera.updateMatrixWorld();
   updateTiles(dt);
+  if (areaPath.length > 1) { // keep the area outline about 2.5 px wide whatever the zoom
+    const w = (2.5 * (camDist - 1) * 2 * halfV) / Math.max(innerHeight, 1);
+    if (!areaWidth || Math.abs(w - areaWidth) > areaWidth * 0.04) buildAreaRibbon(w);
+  } else if (areaLine.visible) areaLine.visible = false;
   // the waiting dart floats in front of the camera, closer (and smaller) when zoomed in on the surface
   handD = Math.min(2, (camDist - 1) * 0.62);
   hand.set(0, -0.68 * handD * halfV, -handD).applyMatrix4(camera.matrixWorld);

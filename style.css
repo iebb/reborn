@@ -316,7 +316,7 @@ kbd {
 [data-tier="UR"] { --tier: #ff7ad9; }
 [data-tier="none"] { --tier: #6b7280; }
 
-.card { border-color: color-mix(in srgb, var(--tier, #fff) 45%, transparent); max-height: calc(100dvh - 205px); overflow-y: auto; }
+.card { border-color: color-mix(in srgb, var(--tier, #fff) 45%, transparent); max-height: calc(100dvh - 245px); overflow-y: auto; }
 .card[data-tier="SSR"], .card[data-tier="UR"] { box-shadow: 0 0 34px -6px color-mix(in srgb, var(--tier) 60%, transparent); }
 .tier-badge {
   flex: none;
