@@ -2181,7 +2181,21 @@ async function boot() {
     // One quad per border segment, widened in the vertex shader to a constant width on screen.
     const pos = [], other = [], side = [], idx = [];
     let n = 0;
-    for (const line of topojson.mesh(atlas, atlas.objects.countries).coordinates) {
+    // Borders follow the UN's view. The source map draws Somaliland and Northern Cyprus as countries and puts
+    // Crimea in Russia: the first two lines are left out, and so is the Russia–Ukraine line across Crimea's neck.
+    const shapes = atlas.objects.countries;
+    const PART_OF = { Somaliland: 'Somalia', 'N. Cyprus': 'Cyprus' };
+    const owner = (g) => PART_OF[g.properties.name] ?? g.properties.name;
+    const ruUa = (a, b) => [a.properties.name, b.properties.name].sort().join('|') === 'Russia|Ukraine';
+    const inCrimea = ([lon, lat]) => lon > 32.5 && lon < 36.7 && lat > 44.3 && lat < 46.35;
+    const segments = [];
+    for (const line of topojson.mesh(atlas, shapes, (a, b) => a === b || (owner(a) !== owner(b) && !ruUa(a, b))).coordinates) {
+      for (let i = 0; i + 1 < line.length; i++) segments.push([line[i], line[i + 1]]);
+    }
+    for (const line of topojson.mesh(atlas, shapes, (a, b) => a !== b && ruUa(a, b)).coordinates) {
+      for (let i = 0; i + 1 < line.length; i++) if (!(inCrimea(line[i]) && inCrimea(line[i + 1]))) segments.push([line[i], line[i + 1]]);
+    }
+    for (const line of segments) {
       for (let i = 0; i + 1 < line.length; i++) {
         const a = llToVec(line[i][0], line[i][1], 1.0022), b = llToVec(line[i + 1][0], line[i + 1][1], 1.0022);
         pos.push(a.x, a.y, a.z, a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y, b.z);

@@ -32,6 +32,12 @@ const POINTS = {
   'Bonaire, Sint Eustatius and Saba': ['BQ', -68.27, 12.18], 'Tuvalu': ['TV', 179.2, -8.52], 'Tokelau': ['TK', -171.85, -9.2],
 };
 const ISO_FIX = { 'Kosovo': 'XK' };
+// Places with their own ISO 3166-1 code that the UN table counts inside another country. Their births (rough
+// figures from their statistics offices) are taken out of the parent's so the world total is unchanged.
+const SPLIT = [
+  { name: 'Åland Islands', iso: 'AX', births: 250, from: 'Finland', shape: 'Åland' },
+  { name: 'Svalbard and Jan Mayen', iso: 'SJ', births: 10, from: 'Norway', pt: [15.63, 78.22] },
+];
 
 const byNum = new Map(codes.map(c => [c[2], c[0]]));
 const shapes = new Map(atlas.objects.countries.geometries.map(g => [g.properties.name, g.id]));
@@ -49,6 +55,13 @@ while ((m = re.exec(wiki))) {
     const [iso, lon, lat] = POINTS[name];
     rows.push({ name, births, iso, pt: [lon, lat] });
   } else throw new Error('unmatched country: ' + name);
+}
+for (const { from, ...row } of SPLIT) {
+  const parent = rows.find((r) => r.name === from);
+  if (!parent) throw new Error('no parent row: ' + from);
+  parent.births -= row.births;
+  if (row.shape && !shapes.has(row.shape)) throw new Error('no shape: ' + row.shape);
+  rows.push(row);
 }
 rows.sort((a, b) => b.births - a.births);
 const total = rows.reduce((a, r) => a + r.births, 0);

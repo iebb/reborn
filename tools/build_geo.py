@@ -113,7 +113,9 @@ def dilate(grid, want, allowed_src=None, rounds=3):
 # ───────────── level 1: Natural Earth admin-1 ─────────────
 
 GU = {'GUF': 'GF', 'REU': 'RE', 'MYT': 'YT', 'GLP': 'GP', 'MTQ': 'MQ'}  # French overseas departments have their own rows
-A3_FIX = {'SOL': 'SO', 'CYN': 'CY', 'KOS': 'XK', 'PSX': 'PS', 'SAH': 'EH', 'SDS': 'SS', 'ALD': 'FI'}
+# Borders follow the UN: a place is its own entry only if it has an ISO 3166-1 code (or is Kosovo). So Somaliland is
+# Somalia, Northern Cyprus is Cyprus, Crimea is Ukraine; Åland (AX) and Svalbard (SJ) stand on their own.
+A3_FIX = {'SOL': 'SO', 'CYN': 'CY', 'KOS': 'XK', 'PSX': 'PS', 'SAH': 'EH', 'SDS': 'SS', 'ALD': 'AX'}
 
 
 def iso_for(p):
@@ -121,6 +123,10 @@ def iso_for(p):
         return GU[p['gu_a3']]
     if p.get('admin') == 'Caribbean Netherlands':
         return 'BQ'
+    if (p.get('iso_3166_2') or '').startswith('UA-'):  # Crimea and Sevastopol, filed under Russia in the source
+        return 'UA'
+    if p.get('adm0_a3') == 'NOR' and (p.get('name') or '').startswith(('Svalbard', 'Jan Mayen')):
+        return 'SJ'
     for cand in (A3_FIX.get(p.get('adm0_a3')), p.get('iso_a2'), A3_TO_A2.get(p.get('adm0_a3')), A3_TO_A2.get(p.get('gu_a3'))):
         if cand in ISOS:
             return cand

@@ -13,6 +13,10 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
 The interface is available in ten languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch,
 Português, Русский); the strings live in `i18n.js`. It follows the browser's language and can be switched from the picker.
 
+Borders and country assignment follow the UN: a place is its own entry only if it has an ISO 3166-1 code (or is
+Kosovo). Crimea counts as Ukraine, Somaliland as Somalia, Northern Cyprus as Cyprus; French Guiana, Hong Kong,
+Puerto Rico, Åland and Svalbard stand on their own.
+
 ## Run locally
 
 ```bash
