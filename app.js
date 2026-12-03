@@ -870,6 +870,64 @@ function makeDart() {
   return dart;
 }
 
+// Darts by the hundred thousand: a simplified dart drawn as instances of one mesh, so there is no limit on how
+// many lives can have one. The newest thrown darts stay full models (they wobble and animate); simulated lives
+// and older thrown darts are these.
+const pins = (() => {
+  const tri = [], col = [], c = new THREE.Color();
+  const face = (hex, ...pts) => { c.set(hex); for (const p of pts) { tri.push(...p); col.push(c.r, c.g, c.b); } };
+  const ring = (z, r) => [[r, 0, z], [0, r, z], [-r, 0, z], [0, -r, z]];
+  const tube = (hex, z0, r0, z1, r1) => {
+    const a = ring(z0, r0), b = ring(z1, r1);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(hex, a[i], b[i], a[j]); face(hex, a[j], b[i], b[j]); }
+  };
+  tube(0xdfe4ea, 0, 0.0005, -0.1, 0.008);    // steel tip
+  tube(0xc9973f, -0.1, 0.015, -0.25, 0.018); // brass barrel
+  tube(0x1b1d24, -0.25, 0.007, -0.37, 0.006); // shaft
+  for (const [ax, ay] of [[1, 0], [0, 1]]) { // two crossed flights
+    const v = (z, s) => [ax * s, ay * s, z];
+    face(0xff5a4d, v(-0.3, 0), v(-0.36, 0.055), v(-0.47, 0.06)); face(0xff5a4d, v(-0.3, 0), v(-0.47, 0.06), v(-0.44, 0));
+    face(0xff5a4d, v(-0.3, 0), v(-0.44, 0), v(-0.47, -0.06)); face(0xff5a4d, v(-0.3, 0), v(-0.47, -0.06), v(-0.36, -0.055));
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geometry.computeVertexNormals();
+  const size = { value: 0.42 }; // shared scale, set every frame from the zoom and how crowded the globe is
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSize = size;
+    shader.vertexShader = `uniform float uSize;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed *= uSize;')}`;
+  };
+  let cap = 4096, count = 0, mesh = null;
+  const refs = []; // per dart: a life's record, or the index of a simulated life
+  const build = () => {
+    const next = new THREE.InstancedMesh(geometry, material, cap);
+    next.frustumCulled = false;
+    next.count = count;
+    if (mesh) { next.instanceMatrix.array.set(mesh.instanceMatrix.array); globe.remove(mesh); mesh.dispose(); }
+    globe.add(next);
+    mesh = next;
+  };
+  build();
+  const m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), dir = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Z = new THREE.Vector3(0, 0, 1);
+  return {
+    size, refs,
+    get count() { return count; },
+    get matrices() { return mesh.instanceMatrix.array; },
+    add(p, ref) { // p: the landing point as a unit vector in globe space
+      if (count === cap) { cap *= 2; build(); }
+      dir.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.55).sub(p).normalize(); // nose towards the centre, leaning a little
+      m4.compose(p, quat.setFromUnitVectors(Z, dir), one);
+      mesh.setMatrixAt(count, m4);
+      refs.push(ref);
+      mesh.count = ++count;
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    clear() { count = 0; mesh.count = 0; refs.length = 0; },
+  };
+})();
+
 // Every landing point, as one cloud of round dots that keep their size on screen at any zoom. They are never
 // removed (only Reset clears them), however many lives there are.
 const dots = (() => {
@@ -1097,12 +1155,14 @@ function addImpact(res, p, dart) {
   rings.push({ mesh: ring, t: 0, k: landed.length > 20 ? 0.6 : 1 }); // smaller still in a crowd
 }
 
-const SIM_DARTS = 1200; // how many of a roll-until's simulated lives get a dart as well as a dot
-const rainTarget = new THREE.Vector3();
-const MAX_DARTS = 2000; // darts kept stuck in the globe; beyond that the oldest go, but their landing dots stay
+const MAX_DARTS = 600; // full dart models kept; older ones turn into the simplified kind, so none ever disappears
 function keepDart(dart) {
   landed.push(dart);
-  if (landed.length > MAX_DARTS) globe.remove(landed.shift());
+  if (landed.length > MAX_DARTS) {
+    const old = landed.shift();
+    globe.remove(old);
+    if (old.userData.res) pins.add(old.userData.res.p, old.userData.res);
+  }
 }
 
 // Big rolls: every dart is thrown at once and flies its own curve to its own birthplace. The globe holds still
@@ -1210,14 +1270,38 @@ function land(f) {
 
 const ECON = window.ECON_DATA ?? {};
 // Rarity of a pull = how rich the country is (median income per person, nominal US dollars),
-// against fixed dollar cut-offs, so the same spending level always earns the same stars.
+// with cut-offs placed so the tiers come up in the ratio 1 : 3 : 9 : 27 : 81 (see setTierCutoffs; the `min`
+// values here are only placeholders until the data has loaded).
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 32000 },
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 15000 },
-  { key: 'SR', stars: 3, color: '#b88cff', min: 4000 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 800 },
-  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 32000, odds: 1 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 15000, odds: 3 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 4000, odds: 9 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 800, odds: 27 },
+  { key: 'N', stars: 1, color: '#9aa3b2', min: 0, odds: 81 },
 ];
+// Walk every place a dart can land from richest to poorest, adding up its share of the world's births, and put
+// each tier's cut-off where its share of births is reached.
+function setTierCutoffs() {
+  const items = [];
+  const seen = new Set();
+  for (const p of grid.places) {
+    if (!p || p.pop <= 0 || p.country.wealth == null) continue;
+    seen.add(p.country);
+    items.push([p.country.wealth * p.ratio, (p.country.births * p.pop) / p.country.gridPop]);
+  }
+  for (const c of countries) if (!seen.has(c) && c.wealth != null) items.push([c.wealth, c.births]);
+  items.sort((a, b) => b[0] - a[0]);
+  const all = items.reduce((t, it) => t + it[1], 0), parts = TIERS.reduce((t, x) => t + x.odds, 0);
+  let acc = 0, k = 0, goal = TIERS[0].odds / parts;
+  for (const [wealth, births] of items) {
+    acc += births / all;
+    while (k < TIERS.length - 1 && acc >= goal) { TIERS[k].min = wealth; k++; goal += TIERS[k].odds / parts; }
+  }
+  TIERS[TIERS.length - 1].min = 0;
+  document.querySelector('.gacha-note').textContent = tr('gachaNote', {
+    ur: usd(TIERS[0].min), ssr: usd(TIERS[1].min), sr: usd(TIERS[2].min), r: usd(TIERS[3].min),
+  });
+}
 const tierColor = Object.fromEntries(TIERS.map((t) => [t.key, new THREE.Color(t.color)]));
 tierColor.none = new THREE.Color('#ffb547');
 let worldWealth = 0; // birth-weighted average of median income per person
@@ -1602,6 +1686,7 @@ function reset() {
   if (flight || busy) return;
   for (const d of landed) globe.remove(d);
   dots.clear();
+  pins.clear();
   landed.length = 0;
   for (const r of rings) globe.remove(r.mesh);
   rings.length = 0;
@@ -1760,7 +1845,7 @@ function rollUntilBetter(target, name) {
   $('ranking').hidden = true;
   $('gacha').hidden = true;
   let birth, tries = 0;
-  // Every simulated life is a life: it gets a number, a landing dot on the globe and a place in the history, and
+  // Every simulated life is a life: it gets a number, a dart and landing dot on the globe and a place in the history, and
   // counts in the tiers, the average and the per-country tally.
   const first = simLives.n;
   const dotAt = new THREE.Vector3();
@@ -1769,26 +1854,14 @@ function rollUntilBetter(target, name) {
     tries++;
     const c = birth.country, w = c.wealth * (birth.unit?.ratio ?? 1);
     if (w >= target) break;
-    simPush(birth, ++lives);
+    const index = simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
     sim.sum += w; sim.rated++;
     tally.set(c, (tally.get(c) ?? 0) + 1);
     const la = (birth.lat * Math.PI) / 180, lo = (birth.lon * Math.PI) / 180;
     dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
-  }
-  // darts for the most recent of them (a dart each for hundreds of thousands would bury the globe)
-  globe.updateMatrixWorld(true);
-  for (let i = Math.max(first, simLives.n - SIM_DARTS); i < simLives.n; i++) {
-    const res = simRecord(i);
-    const dart = makeDart();
-    globe.add(dart);
-    dart.position.copy(res.p);
-    dart.lookAt(rainTarget.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.5));
-    dart.translateZ(0.03);
-    dart.userData.size = 0.42;
-    dart.userData.res = res;
-    keepDart(dart);
+    pins.add(dotAt, index); // and a dart
   }
   throwDart(null, { birth, tries, beat: name });
 }
@@ -2018,6 +2091,19 @@ function dartAt(x, y) {
       if (dist < bestD) { bestD = dist; best = d.userData.res; }
     }
   }
+  if (best) return best;
+  // the simplified darts: nearest landing point under the cursor
+  const m = pins.matrices;
+  let hit = -1;
+  bestD = 12;
+  for (let i = 0, n = pins.count; i < n; i++) {
+    dartTip.set(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14]).applyMatrix4(globe.matrixWorld);
+    if (dartTip.dot(camera.position) < 1) continue;
+    dartTip.project(camera);
+    const dist = Math.hypot(((dartTip.x + 1) / 2) * innerWidth - x, ((1 - dartTip.y) / 2) * innerHeight - y);
+    if (dist < bestD) { bestD = dist; hit = i; }
+  }
+  if (hit >= 0) { const ref = pins.refs[hit]; best = typeof ref === 'number' ? simRecord(ref) : ref; }
   return best;
 }
 
@@ -2108,11 +2194,15 @@ function tick() {
   if (overlayMesh) overlayMesh.material.opacity = THREE.MathUtils.clamp(0.3 + (camDist - 1) * 1.4, 0.3, 1); // let the imagery show through up close
   // more than 20 darts in the globe: all of them shrink so the map stays readable
   // (only in the pulled-back view: zoomed in there are few on screen, and they keep their size)
-  const crowd = 1 + ((landed.length > 20 ? Math.max(0.42, Math.sqrt(20 / landed.length)) : 1) - 1) * zf;
+  // How crowded a screenful is goes with the number of darts and with how far out the camera is.
+  const darts = landed.length + pins.count;
+  const packed = darts > 20 ? Math.sqrt(20 / darts) / Math.max(zf, 0.02) : 1;
+  const crowd = Math.min(1, Math.max(0.3, packed));
   for (const d of landed) {
     if (d === flight?.dart) continue;
     d.scale.setScalar(d.userData.size * zf * crowd);
   }
+  pins.size.value = 0.42 * zf * Math.min(1, Math.max(0.07, packed));
 
   if (volley.length) stepVolley(dt);
   if (flight) stepFlight(dt);
@@ -2171,6 +2261,7 @@ async function boot() {
   buildCityPlaces();
   applyUsMetro();
   buildRanking();
+  setTierCutoffs();
   rebuildPool();
   for (const c of countries) {
     if (!c.units) maxShare = Math.max(maxShare, shareOf(c, null));
@@ -2278,4 +2369,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

@@ -46,10 +46,8 @@ const SPLIT = [
   // Places where a birth is rarer than once a year get the long-run rate instead of zero. These are in no
   // country's count, so they add (a fraction of a birth) to the world total.
   //  - Pitcairn: two children born between 1986 and 2012 (CIA World Factbook), about one every 13 years.
-  //  - Antarctica: 11 births on record, all at Argentine and Chilean bases in 1978-85, so 11 in the 48 years since
-  //    the first; placed at Esperanza Base, where the first was born.
+  //  (Antarctica is left out: its handful of births, in 1978-85, were to visiting families, and none since.)
   { name: 'Pitcairn Islands', iso: 'PN', births: 1 / 13, shape: 'Pitcairn Is.' },
-  { name: 'Antarctica', iso: 'AQ', births: 11 / 48, pt: [-57.0, -63.4] },
 ];
 
 const byNum = new Map(codes.map(c => [c[2], c[0]]));
