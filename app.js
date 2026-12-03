@@ -166,6 +166,8 @@ const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = 
 // (the 1,000 largest at most; a country with fewer than five such cities fills up with its next largest), and a
 // landing belongs to the nearest candidate in its country. Runs once the grid and the city list are loaded.
 const CITY_MIN = 100000, CITY_MAX = 1000, CITY_FLOOR = 5;
+const CITY_STATES = new Set(['SG', 'HK', 'MO', 'MC', 'GI', 'VA']); // Singapore, Hong Kong, Macao, Monaco, Gibraltar, Vatican
+const CITY_STATE_NAME = { MO: 'Macau', VA: 'Vatican City' }; // where the city's listed name differs from the country's
 function buildCityPlaces() {
   const { w, h, ids, cells, cum, units } = grid;
   const unitAt = (lon, lat) => { // the choice a point falls in, looking a cell or two around for coastal cities
@@ -181,29 +183,38 @@ function buildCityPlaces() {
     return null;
   };
   const byCountry = new Map();
+  const byIso = new Map(countries.map((c) => [c.iso, c]));
   for (const bucket of cityBuckets.values()) {
     for (const c of bucket) {
       if (WARD_NAME.test(c[0])) continue; // a ward of a city, not a city
       const u = unitAt(c[1], c[2]);
-      if (!u?.country?.units) continue;
-      let list = byCountry.get(u.country);
-      if (!list) byCountry.set(u.country, (list = []));
-      list.push({ c, u });
+      // The city's own country code decides which country it belongs to. (Going by the map cell it sits in put
+      // border cities on the wrong side: Shenzhen in Hong Kong, a Singapore district in Malaysia.)
+      const country = (c[6] && byIso.get(c[6])) || u?.country;
+      if (!country?.units) continue;
+      let list = byCountry.get(country);
+      if (!list) byCountry.set(country, (list = []));
+      list.push({ c, u: u?.country === country ? u : null });
     }
   }
   const places = [null]; // index = place id
   const pidK = new Uint16Array(cells.length), pid = new Uint16Array(w * h);
   for (const [country, list] of byCountry) {
     list.sort((x, y) => y.c[3] - x.c[3]);
+    if (CITY_STATES.has(country.iso)) { // the city the country is named after, not merely its biggest listed place
+      const own = list.find(({ c }) => plainName(c[0]) === plainName(CITY_STATE_NAME[country.iso] ?? country.name));
+      if (own) list.splice(0, list.length, own);
+    }
     const chosen = [];
+    const single = CITY_STATES.has(country.iso); // a country that is one city gets exactly one
     for (const { c, u } of list) {
-      if (chosen.length >= CITY_MAX || (c[3] < CITY_MIN && chosen.length >= CITY_FLOOR)) break;
+      if (chosen.length >= (single ? 1 : CITY_MAX) || (c[3] < CITY_MIN && chosen.length >= CITY_FLOOR)) break;
       const kLon = 111.2 * Math.cos((c[2] * Math.PI) / 180);
       // skip a place sitting inside a much bigger city (a borough listed as a city of its own)
       const shadowed = chosen.some((p) => p.city[3] >= 3 * c[3]
         && Math.hypot((p.city[1] - c[1]) * kLon, (p.city[2] - c[2]) * 111.2) <= 3 + 3 * Math.sqrt(p.city[3] / 1e6));
       if (shadowed) continue;
-      const province = c[5] ?? u.parent ?? u.name; // first-level division the city sits in
+      const province = single ? null : c[5] ?? u?.parent ?? u?.name ?? null; // first-level division the city sits in
       const place = {
         pid: places.length, name: c[0], native: c[4] ?? null, parent: province, country, city: c,
         pop: 0, ratio: 0, x0: w, y0: h, x1: 0, y1: 0,

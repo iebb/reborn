@@ -1,4 +1,4 @@
-"""Builds data/cities.json: {admin1: [names], cities: [[name, lon, lat, population, native name or "", admin1 index or -1]]}
+"""Builds data/cities.json: {admin1: [names], cities: [[name, lon, lat, population, native name or "", admin1 index or -1, country code]]}
 for every city over 15,000 people. Sections of a city (GeoNames class PPLX: wards, boroughs) and districts of a
 bigger city (see city_districts.py) are left out.
 
@@ -104,7 +104,7 @@ for c in cities.values():
     if name is not None and name not in a1_index:
         a1_index[name] = len(admin1)
         admin1.append(name)
-    rows.append([c['name'], c['lon'], c['lat'], c['pop'], c.get('native', ''), a1_index.get(name, -1)])
+    rows.append([c['name'], c['lon'], c['lat'], c['pop'], c.get('native', ''), a1_index.get(name, -1), c['cc']])
 rows.sort(key=lambda r: -r[3])
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'cities.json')
 json.dump(dict(admin1=admin1, cities=rows), open(out, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

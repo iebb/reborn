@@ -37,6 +37,12 @@ const ISO_FIX = { 'Kosovo': 'XK' };
 const SPLIT = [
   { name: 'Åland Islands', iso: 'AX', births: 250, from: 'Finland', shape: 'Åland' },
   { name: 'Svalbard and Jan Mayen', iso: 'SJ', births: 10, from: 'Norway', pt: [15.63, 78.22] },
+  // Australia's external territories. The ABS counted 33 births in 2021 to mothers living in Norfolk Island,
+  // Christmas Island, the Cocos (Keeling) Islands and Jervis Bay together; that total is shared out by their
+  // 2021 census populations (2,188 / 1,692 / 593 / 310).
+  { name: 'Norfolk Island', iso: 'NF', births: 15, from: 'Australia', shape: 'Norfolk Island' },
+  { name: 'Christmas Island', iso: 'CX', births: 12, from: 'Australia', pt: [105.68, -10.45] },
+  { name: 'Cocos (Keeling) Islands', iso: 'CC', births: 4, from: 'Australia', pt: [96.83, -12.16] },
 ];
 
 const byNum = new Map(codes.map(c => [c[2], c[0]]));

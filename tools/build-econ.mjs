@@ -158,7 +158,7 @@ for (const [iso, e] of Object.entries(out)) {
 console.log('income estimated for', Object.values(out).filter((e) => e.incEst).length, 'places');
 console.log('household share estimated for', nEst, 'countries; manual figures for', Object.values(out).filter((e) => e.est === 2).length);
 // ISO-coded places inside another country's statistics take that country's figures, flagged as estimates.
-const SAME_AS = { AX: 'FI', SJ: 'NO' };
+const SAME_AS = { AX: 'FI', SJ: 'NO', NF: 'AU', CX: 'AU', CC: 'AU' };
 for (const [iso, parent] of Object.entries(SAME_AS)) {
   if (isos.has(iso) && out[parent]) out[iso] = { ...structuredClone(out[parent]), est: out[parent].est ?? 1, incEst: 1, medEst: 1, borrowed: parent };
 }
