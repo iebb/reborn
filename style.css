@@ -367,6 +367,20 @@ kbd {
   color: var(--dim);
   border: 1px solid transparent;
 }
+.hist-sort {
+  appearance: none;
+  -webkit-appearance: none;
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: transparent;
+  color: var(--dim);
+  font: 600 11px var(--sans);
+  cursor: pointer;
+}
+.hist-sort[hidden] { display: none; }
+.hist-sort:hover { color: var(--ink); }
 .tally-tabs button.on { color: var(--ink); border-color: var(--faint); background: rgba(244, 239, 230, 0.07); }
 .tally-tabs button:focus-visible, .tally li:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
 .tally ol[data-mode="history"] li { cursor: pointer; border-radius: 6px; padding: 4px 5px; margin: 0 -5px; }
@@ -466,6 +480,17 @@ kbd {
   background: var(--panel);
   cursor: pointer;
 }
+.gacha-actions .share {
+  font: 600 14px var(--sans);
+  color: var(--ink);
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  text-decoration: none;
+}
+.gacha-actions .share[hidden] { display: none; }
+.gacha-actions .share:hover { background: rgba(40, 50, 80, 0.8); }
 .gacha-actions .primary { background: linear-gradient(135deg, var(--coral), #ff8a3d); border-color: transparent; color: #1a0b06; }
 .gacha-note { margin: 14px 0 0; font-size: 11px; color: rgba(244, 239, 230, 0.4); }
 

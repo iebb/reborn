@@ -1034,6 +1034,12 @@ async function wikiUrl(city, country) {
   return url;
 }
 
+// Sharing: opens X's own compose window with the text filled in; nothing is posted without the user.
+const SITE_URL = 'https://reborn.ieb.app';
+const flagEmoji = (iso) => String.fromCodePoint(...[...iso].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
+const placeText = (res) => `${flagEmoji(res.country.iso)} ${res.title}${res.where ? `, ${res.where.replace(' · ', ', ')}` : ''}`;
+const shareUrl = (text) => `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE_URL)}`;
+
 function link(text, href, title) {
   const a = document.createElement('a');
   a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener';
@@ -1107,7 +1113,8 @@ function showCard(res) {
     spot.append(a, ' · ');
     wikiUrl(city, c).then((url) => { a.href = url; });
   }
-  spot.append(link(tr('map'), osm, tr('osmTitle', { coords })));
+  spot.append(link(tr('map'), osm, tr('osmTitle', { coords })), ' · ',
+    link(tr('shareX'), shareUrl(tr('shareLife', { place: placeText(res), stars: starsOf(res.tier), amount: usd(res.wealth) }))));
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
 
@@ -1178,14 +1185,20 @@ function renderStats(latest) {
 
 // The list under the stats: every life in order (newest first), or a count per country.
 let listMode = 'history';
+let histSort = 'recent'; // recent | best | worst | rare
 function renderList(latest) {
   for (const b of document.querySelectorAll('#tally-tabs button')) b.classList.toggle('on', b.dataset.mode === listMode);
   const list = $('tally-list');
   list.textContent = '';
   list.dataset.mode = listMode;
+  $('hist-sort').hidden = listMode !== 'history';
   if (listMode === 'history') {
-    for (let i = results.length - 1; i >= 0; i--) {
-      const r = results[i];
+    const order = results.slice();
+    if (histSort === 'recent') order.reverse();
+    else if (histSort === 'best') order.sort((a, b) => (b.wealth ?? -1) - (a.wealth ?? -1));
+    else if (histSort === 'worst') order.sort((a, b) => (a.wealth ?? Infinity) - (b.wealth ?? Infinity));
+    else if (histSort === 'rare') order.sort((a, b) => a.share - b.share);
+    for (const r of order) {
       const li = document.createElement('li');
       li.dataset.tier = r.tier?.key ?? 'none';
       li.className = r === shown ? 'current' : r === latest ? 'fresh' : '';
@@ -1278,6 +1291,9 @@ function showGacha(pulls) {
       ` ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)}.  `);
   }
   summary.append(counts.join(' · '));
+  const share = $('gacha-share');
+  share.hidden = !best;
+  if (best) share.href = shareUrl(tr('shareRoll', { n, place: placeText(best), amount: usd(best.wealth), counts: counts.join(' · ') }));
   $('gacha').hidden = false;
 }
 
@@ -1325,6 +1341,11 @@ $('gacha-again').addEventListener('click', () => roll(lastRoll));
 $('gacha-close').addEventListener('click', () => { $('gacha').hidden = true; });
 $('reset').addEventListener('click', reset);
 for (const b of document.querySelectorAll('#tally-tabs button')) b.addEventListener('click', () => { listMode = b.dataset.mode; renderList(); });
+{
+  const pick = $('hist-sort');
+  for (const [value, key] of [['recent', 'sortRecent'], ['best', 'sortBest'], ['worst', 'sortWorst'], ['rare', 'sortRare']]) pick.add(new Option(tr(key), value));
+  pick.addEventListener('change', () => { histSort = pick.value; renderList(); });
+}
 $('card-more').addEventListener('click', () => {
   const open = $('card').classList.toggle('open');
   $('card-more').textContent = tr(open ? 'less' : 'details');

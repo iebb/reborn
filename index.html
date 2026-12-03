@@ -43,7 +43,7 @@
   <button class="pull" id="best-pull" type="button" hidden></button>
   <button class="pull" id="rare-pull" type="button" hidden></button>
   <div class="avg-line" id="avg-line"></div>
-  <div class="tally-tabs" id="tally-tabs"><button type="button" data-mode="history" class="on" data-i18n="history"></button><button type="button" data-mode="countries" data-i18n="countries"></button></div>
+  <div class="tally-tabs" id="tally-tabs"><button type="button" data-mode="history" class="on" data-i18n="history"></button><button type="button" data-mode="countries" data-i18n="countries"></button><select class="hist-sort" id="hist-sort" data-i18n-aria="sortBy" data-i18n-title="sortBy"></select></div>
   <ol id="tally-list"></ol>
 </aside>
 
@@ -54,6 +54,7 @@
     <p class="gacha-summary" id="gacha-summary"></p>
     <div class="gacha-actions">
       <button id="gacha-again" type="button" class="primary" data-i18n="rollAgain"></button>
+      <a id="gacha-share" class="share" target="_blank" rel="noopener" data-i18n="shareX" hidden></a>
       <button id="gacha-close" type="button" data-i18n="close"></button>
     </div>
     <p class="gacha-note" data-i18n="gachaNote"></p>
