@@ -112,7 +112,15 @@
   <div class="gacha-box settings-box" role="dialog" data-i18n-aria="ranking">
     <h2 data-i18n="ranking"></h2>
     <p class="set-summary" id="rank-note"></p>
-    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"><select class="hist-sort" id="rank-sort" data-i18n-aria="sortBy" data-i18n-title="sortBy"></select></div>
+    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"></div>
+    <div class="rank-head" id="rank-head">
+      <button type="button" data-sort="rank">#</button>
+      <span><button type="button" data-sort="name" data-i18n="colCity"></button><button type="button" data-sort="country" data-i18n="colCountry"></button></span>
+      <button type="button" data-sort="share" data-i18n="colShare"></button>
+      <button type="button" data-sort="wage" data-i18n="colWage"></button>
+      <button type="button" data-sort="wealth" data-i18n="colWealth"></button>
+      <span></span>
+    </div>
     <ol id="rank-list"></ol>
     <div class="set-row rank-pager"><button id="rank-prev" type="button" aria-label="Previous page">‹</button><span id="rank-page"></span><button id="rank-next" type="button" aria-label="Next page">›</button></div>
     <div class="gacha-actions">
