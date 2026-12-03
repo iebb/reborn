@@ -408,6 +408,29 @@ function applyRegionIncome() {
   }
 }
 
+// A suburb is paid like its metropolis: a city within 50 km of one at least five times its size takes that city's
+// local factor. (Otherwise the squares a suburb happens to own decide it: Asaka and Kawaguchi came out above Tokyo.)
+function applySuburbs() {
+  const byCountry = new Map();
+  for (const p of grid.places) {
+    if (!p || p.pop <= 0 || !p.city || p.country.iso === 'US') continue; // US cities have measured metro wages
+    let list = byCountry.get(p.country);
+    if (!list) byCountry.set(p.country, (list = []));
+    list.push(p);
+  }
+  for (const list of byCountry.values()) {
+    list.sort((a, b) => b.city[3] - a.city[3]);
+    for (let i = 1; i < list.length; i++) {
+      const p = list[i], kLon = 111.2 * Math.cos((p.city[2] * Math.PI) / 180);
+      for (let j = 0; j < i; j++) {
+        const q = list[j];
+        if (q.city[3] < 5 * p.city[3]) break; // the rest are smaller still
+        if (Math.hypot((q.city[1] - p.city[1]) * kLon, (q.city[2] - p.city[2]) * 111.2) <= 50) { p.ratio = q.ratio; break; }
+      }
+    }
+  }
+}
+
 // Whatever the local figures are built from, a country's cities must average out to the national figure.
 function normaliseRatios() {
   const sums = new Map();
@@ -2511,6 +2534,7 @@ async function boot() {
   buildCityPlaces();
   applyUsMetro();
   applyWageElasticity();
+  applySuburbs();
   applyRegionIncome();
   normaliseRatios();
   buildRanking();

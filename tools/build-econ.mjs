@@ -228,7 +228,10 @@ console.log('household share estimated for', nEst, 'countries; manual figures fo
   // held by commuters); Liechtenstein: its own published median.
   // Falkland Islands: 2021 census median earnings (about GBP 21,600 across men and women); Saint Helena: its
   // statistics office's median full-time wage, GBP 10,490 in 2023/24.
-  const BY_HAND = { MC: 110000, LI: 93000, FK: 28000, SH: 13300 };
+  // Malaysia: the table's $1,958 a month is far above the statistics office's median monthly wage (about RM 2,700,
+  // roughly $620). Macao: median monthly employment earnings of about MOP 17,500 ($2,200). Guyana: its income is
+  // swollen by new oil output, so the income-based guess is replaced with a rough $6,000.
+  const BY_HAND = { MC: 110000, LI: 93000, FK: 28000, SH: 13300, MY: 7400, MO: 26500, GY: 6000 };
   for (const [iso, e] of Object.entries(out)) {
     if (OFFICIAL[iso]) e.wage = OFFICIAL[iso];
     else if (BY_HAND[iso]) { e.wage = BY_HAND[iso]; e.wageEst = 2; }
