@@ -637,7 +637,7 @@ kbd {
 }
 
 /* ── settings ── */
-.settings-box { width: min(580px, 100%); text-align: left; display: flex; flex-direction: column; }
+.settings-box { width: min(660px, 100%); text-align: left; display: flex; flex-direction: column; }
 .settings-box h2 { text-align: center; margin-bottom: 6px; }
 .settings-box h3 { margin: 16px 0 6px; font: 600 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); }
 .settings-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--dim); }
@@ -696,7 +696,7 @@ kbd {
   scrollbar-color: rgba(244, 239, 230, 0.22) transparent;
   font-size: 14px;
 }
-#rank-list li, .rank-head { display: grid; grid-template-columns: 44px 1fr 62px 74px 66px 62px; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; }
+#rank-list li, .rank-head { display: grid; grid-template-columns: 44px 1fr 62px 74px 74px 66px 62px; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; }
 .rank-head { gap: 8px; align-items: center; margin-top: 12px; padding: 0 23px 6px 4px; border-bottom: 1px solid var(--faint); }
 .rank-head > span { display: flex; gap: 12px; min-width: 0; overflow: hidden; }
 .rank-head button {
@@ -718,6 +718,7 @@ kbd {
 #rank-list i { font-style: normal; font-size: 12px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
 #rank-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #rank-list small { margin-left: 8px; font-size: 12px; color: var(--dim); }
+#rank-list b:not(.ppp) { color: var(--ink); font-weight: 500; opacity: 0.85; }
 #rank-list b { font-weight: 600; color: var(--tier); font-variant-numeric: tabular-nums; text-align: right; }
 #rank-list u { text-decoration: none; font-size: 12px; color: var(--ink); opacity: 0.8; text-align: right; font-variant-numeric: tabular-nums; }
 #rank-list em { font-style: normal; font-size: 12px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
@@ -854,7 +855,8 @@ kbd {
 
 /* ── ranking table on phones (after the base rules, so these win) ── */
 @media (max-width: 760px) {
-  #rank-list li, .rank-head { grid-template-columns: 26px minmax(0, 1fr) 44px 56px 52px 52px; gap: 4px; }
+  #rank-list li, .rank-head { grid-template-columns: 26px minmax(0, 1fr) 54px 54px 50px 52px; gap: 4px; }
+  #rank-list li > em, .rank-head [data-sort="share"] { display: none; } /* no room for the share column */
   #rank-list .acts { gap: 3px; }
   #rank-list button { width: 24px; height: 24px; }
   .rank-head { padding-right: 18px; }
