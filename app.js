@@ -251,13 +251,9 @@ function buildCityPlaces() {
         pid[cell] = p.pid;
       }
     }
-    // Where a country's regional GDP is itself distorted (Ireland: multinationals book profits in Cork and Dublin),
-    // the local figure is held close to the national one.
-    const cap = window.ECON_DATA?.[country.iso]?.localCap;
     for (const p of chosen) {
       // the local factor is the regional GDP ratio as measured, with no compression or cap
       p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
-      if (cap) p.ratio = Math.min(Math.max(p.ratio, 2 - cap), cap);
     }
   }
   Object.assign(grid, { places, pidK, pid });

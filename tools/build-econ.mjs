@@ -89,10 +89,8 @@ const INC_SHARE_OF_GDP = { IE: 0.57 };
 // Monaco: GNI per person as other countries use, from the UN-based figure Knoema reports for 2022 ($240,535).
 const INC_MANUAL = { MC: 240535, GI: 60000, FK: 60000, TW: 35000 };
 const INC_OVERRIDE = { BM: 80000, KY: 60000, IM: 55000 };
-// Countries whose regional GDP is distorted too: local figures stay within this factor of the national one.
-const LOCAL_CAP = { IE: 1.15 };
+
 for (const [iso, e] of Object.entries(out)) {
-  if (LOCAL_CAP[iso]) e.localCap = LOCAL_CAP[iso];
   if (INC_OVERRIDE[iso]) { e.inc = INC_OVERRIDE[iso]; e.incEst = 1; }
   else if (INC_SHARE_OF_GDP[iso] && e.gdp != null) { e.inc = Math.round(e.gdp * INC_SHARE_OF_GDP[iso]); e.incEst = 1; }
   else if (e.gni != null) e.inc = e.gni;
