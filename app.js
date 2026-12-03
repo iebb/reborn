@@ -750,27 +750,9 @@ function stepFlight(dt) {
   if (u >= 1) land(f);
 }
 
-function land(f) {
-  flight = null;
-  autoSpin = false;
-  globe.quaternion.copy(f.qEnd);
-  globe.updateMatrixWorld(true);
-
-  const dart = f.dart;
-  dart.position.copy(f.end);
-  dart.lookAt(f.end.clone().multiplyScalar(2).sub(f.ctrl)); // keep the angle it arrived at
-  globe.attach(dart);
-  dart.translateZ(0.03);
-  dart.userData.size = f.fast ? 0.6 : 1;
-  landed.push(dart);
-  if (landed.length > 140) globe.remove(landed.shift());
-  wobbles.push({ inner: dart.userData.inner, t: 0 });
-
-  const res = addResult(f);
-  dart.userData.res = res;
-
-  // impact pulse + glowing dot at the birthplace, in the colour of the pull's rarity
-  const normal = f.p.clone();
+// Impact pulse + glowing dot at the birthplace, in the colour of the pull's rarity.
+function addImpact(res, p, dart) {
+  const normal = p.clone();
   const color = new THREE.Color(res.tier?.color ?? '#ffb547');
   const dot = new THREE.Mesh(new THREE.CircleGeometry(0.011, 20), new THREE.MeshBasicMaterial({ color }));
   dot.position.copy(normal).multiplyScalar(1.004);
@@ -786,6 +768,108 @@ function land(f) {
   ring.renderOrder = 60;
   globe.add(ring);
   rings.push({ mesh: ring, t: 0 });
+}
+
+const MAX_DARTS = 320; // darts kept stuck in the globe; older ones are removed (their lives stay in History)
+function keepDart(dart) {
+  landed.push(dart);
+  if (landed.length > MAX_DARTS) { const old = landed.shift(); globe.remove(old); if (old.userData.dot) globe.remove(old.userData.dot); }
+}
+
+// Big rolls: every dart is thrown at once and flies its own curve to its own birthplace. The globe holds still
+// while they are in the air; darts bound for the far side swing out wide and come down behind it.
+const volley = [];
+let volleyDone = null;
+const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+
+function launchVolley(n) {
+  const pulls = new Array(n);
+  globe.updateMatrixWorld(true);
+  // where the darts leave from: a spread around the hand, as the pulled-back camera sees it
+  const handHome = new THREE.Vector3(0, -0.68 * 2 * halfV, baseDist - 2);
+  const spreadX = 1.3 * halfV * Math.min(camera.aspect, 1.6);
+  for (let i = 0; i < n; i++) {
+    const country = pickCountry();
+    const { lon, lat, unit } = samplePlace(country);
+    const p = llToVec(lon, lat);
+    const end = p.clone().applyQuaternion(globe.quaternion);
+    const start = handHome.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2 * spreadX, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.4));
+    // 0 for a target facing the camera, 1 for one on the far side
+    const back = THREE.MathUtils.clamp((0.35 - end.z) / 1.35, 0, 1);
+    const side = new THREE.Vector3(end.x, end.y, 0);
+    if (side.lengthSq() < 1e-4) side.set(Math.random() - 0.5, Math.random() - 0.5, 0);
+    side.normalize();
+    const above = end.clone().multiplyScalar(1.9 + 0.5 * back); // approach from straight above the target
+    const c1 = start.clone().lerp(above, 0.5).multiplyScalar(1 - back)
+      .add(side.multiplyScalar(2.5).add(new THREE.Vector3(0, 0, 0.9)).multiplyScalar(back));
+    const dart = makeDart();
+    dart.position.copy(start);
+    dart.scale.setScalar(n > 20 ? 0.36 : 0.6); // a big volley uses smaller darts
+    dart.visible = false;
+    scene.add(dart);
+    volley.push({
+      i, dart, start, c1, c2: above, end, p, country, unit, lon, lat, pulls,
+      t: -(reducedMotion ? 0 : i * Math.min(0.02, 1.4 / n)),         // a ripple, not a queue
+      T: reducedMotion ? 0.05 : 0.95 + Math.random() * 0.35 + 0.35 * back,
+    });
+  }
+  return new Promise((resolve) => { volleyDone = () => resolve(pulls); });
+}
+
+function stepVolley(dt) {
+  for (let j = volley.length - 1; j >= 0; j--) {
+    const v = volley[j];
+    v.t += dt;
+    if (v.t < 0) continue;
+    v.dart.visible = true;
+    const u = Math.min(v.t / v.T, 1), k = u * (0.55 + 0.45 * u), ik = 1 - k;
+    // cubic Bézier and its tangent
+    v.dart.position.copy(v.start).multiplyScalar(ik * ik * ik).addScaledVector(v.c1, 3 * ik * ik * k)
+      .addScaledVector(v.c2, 3 * ik * k * k).addScaledVector(v.end, k * k * k);
+    vA.copy(v.c1).sub(v.start).multiplyScalar(ik * ik);
+    vB.copy(v.c2).sub(v.c1).multiplyScalar(2 * ik * k);
+    vC.copy(v.end).sub(v.c2).multiplyScalar(k * k);
+    v.dart.lookAt(vA.add(vB).add(vC).add(v.dart.position));
+    v.dart.rotateZ(v.t * 14);
+    if (u < 1) continue;
+    // landed
+    volley.splice(j, 1);
+    v.dart.position.copy(v.end);
+    v.dart.lookAt(vA.copy(v.end).multiplyScalar(2).sub(v.c2));
+    globe.attach(v.dart);
+    v.dart.translateZ(0.03);
+    v.dart.userData.size = 0.5;
+    keepDart(v.dart);
+    wobbles.push({ inner: v.dart.userData.inner, t: 0 });
+    const res = addResult(v, true);
+    v.dart.userData.res = res;
+    v.pulls[v.i] = res;
+    addImpact(res, v.p, v.dart);
+    markVisited(v.country, v.unit);
+    if (volley.length % 8 === 0) renderStats(res);
+    if (!volley.length && volleyDone) { const done = volleyDone; volleyDone = null; done(); }
+  }
+}
+
+function land(f) {
+  flight = null;
+  autoSpin = false;
+  globe.quaternion.copy(f.qEnd);
+  globe.updateMatrixWorld(true);
+
+  const dart = f.dart;
+  dart.position.copy(f.end);
+  dart.lookAt(f.end.clone().multiplyScalar(2).sub(f.ctrl)); // keep the angle it arrived at
+  globe.attach(dart);
+  dart.translateZ(0.03);
+  dart.userData.size = f.fast ? 0.6 : 1;
+  keepDart(dart);
+  wobbles.push({ inner: dart.userData.inner, t: 0 });
+
+  const res = addResult(f);
+  dart.userData.res = res;
+
+  addImpact(res, f.p, dart);
   shake = { dir: f.d.clone(), t: 0 };
 
   markVisited(f.country, f.unit);
@@ -867,7 +951,7 @@ let maxShare = 0;
 const results = [];
 let shown = null; // the result currently on the card
 
-function addResult(f) {
+function addResult(f, quiet) { // quiet: the caller refreshes the stats panel itself
   const c = f.country, unit = f.unit;
   const sub = unit?.name && unit.name !== c.name ? unit.name : null;
   const res = {
@@ -883,7 +967,7 @@ function addResult(f) {
   res.tier = tierOf(res.wealth);
   results.push(res);
   tally.set(c, (tally.get(c) ?? 0) + 1);
-  renderStats(res);
+  if (!quiet) renderStats(res);
   return res;
 }
 
@@ -1116,13 +1200,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function showGacha(pulls) {
   const grid = $('gacha-grid');
+  const n = pulls.length;
   grid.textContent = '';
+  grid.className = `gacha-grid${n > 25 ? ' dense' : n > 10 ? ' mid' : ''}`;
+  $('gacha-title').textContent = n === 10 ? tr('tenLives') : tr('lifeN', { n });
+  $('gacha-again').textContent = n === 10 ? tr('rollAgain') : `↻ ${n}×`;
+  const step = Math.min(190, 2600 / n); // the whole reveal takes a few seconds whatever the size
   const top = Math.max(...pulls.map((r) => r.tier?.stars ?? 0));
   pulls.forEach((res, i) => {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile';
     tile.dataset.tier = res.tier?.key ?? 'none';
+    tile.title = [res.title, res.native, res.where.replace(' · ', ', ')].filter(Boolean).join(', ');
     const stars = document.createElement('div'); stars.className = 'tile-stars'; stars.textContent = starsOf(res.tier);
     const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.append(flagImg(res.country.iso));
     const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
@@ -1139,7 +1229,7 @@ function showGacha(pulls) {
     setTimeout(() => {
       tile.classList.add('shown');
       if (stars5 >= 3 && stars5 === top) tile.classList.add('best');
-    }, reducedMotion ? 0 : 250 + i * 190 + (stars5 >= 4 ? 120 : 0));
+    }, reducedMotion ? 0 : 250 + i * step + (stars5 >= 4 ? 120 : 0));
   });
   const rated = pulls.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
@@ -1154,23 +1244,47 @@ function showGacha(pulls) {
   $('gacha').hidden = false;
 }
 
-async function roll10() {
+const ROLL_BUTTONS = ['throw', 'throw10', 'throw25', 'throw100'];
+function setBusy(on) {
+  busy = on;
+  for (const id of ROLL_BUTTONS) $(id).disabled = on;
+}
+let lastRoll = 10;
+
+// 10×: ten quick throws, one after another. 25× and 100×: every dart thrown at once.
+async function roll(n) {
   if (busy || flight) return;
-  busy = true;
-  $('throw').disabled = $('throw10').disabled = true;
+  lastRoll = n;
+  setBusy(true);
   $('gacha').hidden = true;
   $('card').hidden = true;
+  $('hint').classList.add('gone');
   const pulls = [];
-  for (let i = 0; i < 10; i++) pulls.push(await throwDart(null, { fast: true }));
+  if (n <= 10) {
+    for (let i = 0; i < n; i++) pulls.push(await throwDart(null, { fast: true }));
+  } else {
+    shown = null;
+    drawOverlay(null);
+    autoSpin = false; // the globe holds still while the volley is in the air
+    camTarget = baseDist;
+    camDirTarget.copy(HOME_DIR);
+    for (const d of landed) d.userData.size = Math.min(d.userData.size, 0.42);
+    if (!reducedMotion && camDist < baseDist * 0.8) await sleep(700); // let the camera pull back first
+    pulls.push(...await launchVolley(n));
+    renderStats(pulls[n - 1]);
+    autoSpin = true;
+  }
   await sleep(reducedMotion ? 0 : 350);
   showGacha(pulls);
-  busy = false;
-  $('throw').disabled = $('throw10').disabled = false;
+  setBusy(false);
 }
+const roll10 = () => roll(10);
 
 $('throw').addEventListener('click', () => { if (!busy) throwDart(); });
-$('throw10').addEventListener('click', roll10);
-$('gacha-again').addEventListener('click', roll10);
+$('throw10').addEventListener('click', () => roll(10));
+$('throw25').addEventListener('click', () => roll(25));
+$('throw100').addEventListener('click', () => roll(100));
+$('gacha-again').addEventListener('click', () => roll(lastRoll));
 $('gacha-close').addEventListener('click', () => { $('gacha').hidden = true; });
 $('reset').addEventListener('click', reset);
 for (const b of document.querySelectorAll('#tally-tabs button')) b.addEventListener('click', () => { listMode = b.dataset.mode; renderList(); });
@@ -1348,12 +1462,15 @@ function tick() {
   // darts and markers keep their on-screen size as the camera closes in
   const zf = THREE.MathUtils.clamp((camDist - 1) / (baseDist - 1), 0.001, 1);
   if (overlayMesh) overlayMesh.material.opacity = THREE.MathUtils.clamp(0.3 + (camDist - 1) * 1.4, 0.3, 1); // let the imagery show through up close
+  // more than 20 darts in the globe: all of them shrink so the map stays readable
+  const crowd = landed.length > 20 ? Math.max(0.42, Math.sqrt(20 / landed.length)) : 1;
   for (const d of landed) {
     if (d === flight?.dart) continue;
-    d.scale.setScalar(d.userData.size * zf);
+    d.scale.setScalar(d.userData.size * zf * crowd);
     d.userData.dot?.scale.setScalar(Math.min(zf * 2.2, 1));
   }
 
+  if (volley.length) stepVolley(dt);
   if (flight) stepFlight(dt);
   else if (autoSpin && !rotating) globe.quaternion.premultiply(rotY(IDLE_SPIN * dt));
 
@@ -1462,4 +1579,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

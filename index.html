@@ -49,7 +49,7 @@
 
 <div id="gacha" class="gacha" hidden>
   <div class="gacha-box" role="dialog" data-i18n-aria="tenLives">
-    <h2 data-i18n="tenLives"></h2>
+    <h2 id="gacha-title" data-i18n="tenLives"></h2>
     <div class="gacha-grid" id="gacha-grid"></div>
     <p class="gacha-summary" id="gacha-summary"></p>
     <div class="gacha-actions">
@@ -64,7 +64,11 @@
 
 <div class="controls">
   <button id="throw" type="button" class="primary"><span data-i18n="throw"></span> <kbd>Space</kbd></button>
-  <button id="throw10" type="button" data-i18n="roll10"></button>
+  <div class="rolls">
+    <button id="throw10" type="button" data-i18n-title="roll10">10×</button>
+    <button id="throw25" type="button">25×</button>
+    <button id="throw100" type="button">100×</button>
+  </div>
 </div>
 
 <footer class="credit">
