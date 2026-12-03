@@ -1807,7 +1807,7 @@ function showCard(res) {
     again.addEventListener('click', (ev) => { ev.preventDefault(); rollUntilBetter(res.wealth, res.title); });
     spot.append(' · ', again);
   }
-  $('card-beat').textContent = res.tries ? tr(res.exact ? 'hereLine' : 'beatLine', { city: res.beat, tries: fmt(res.tries) }) : '';
+  $('card-beat').textContent = res.tries ? tr(res.exact ? (res.country.sea ? 'seaLine' : 'hereLine') : 'beatLine', { city: res.beat, tries: fmt(res.tries) }) : '';
   $('card-beat').hidden = !res.tries;
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
@@ -2089,6 +2089,8 @@ function buildRanking() {
   }
   for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.wage = p.inc / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
   ranking.sort((a, b) => b.inc - a.inc);
+  // Births at sea come last: there is no wage to rank them by, but the pin can still roll until one.
+  ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, wage: null, mw: null, share: SEA.births / total }));
   ranking.forEach((p, i) => { p.rank = i + 1; });
 }
 
@@ -2211,8 +2213,8 @@ function renderRanking() {
     const where = document.createElement('small'); where.textContent = p.name === cName(p.country) ? '' : [p.native, cName(p.country)].filter(Boolean).join(' · ');
     nm.append(where);
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
-    const amount = document.createElement('b'); amount.textContent = usd(p.wage);
-    const ppp = document.createElement('b'); ppp.className = 'ppp'; ppp.textContent = usd(p.inc);
+    const amount = document.createElement('b'); amount.textContent = p.wage != null ? usd(p.wage) : '–';
+    const ppp = document.createElement('b'); ppp.className = 'ppp'; ppp.textContent = p.inc != null ? usd(p.inc) : '–';
     const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('avgWealth');
     const go = document.createElement('button');
     go.type = 'button';
@@ -2220,12 +2222,16 @@ function renderRanking() {
     go.title = tr('rollUntil');
     go.setAttribute('aria-label', `${tr('rollUntil')}: ${p.name}`);
     go.addEventListener('click', () => rollUntilBetter(p.inc, p.name));
+    if (p.inc == null) go.style.visibility = 'hidden'; // nothing to be "at least as good" as
     const here = document.createElement('button'); // a map pin: roll until a life lands in this very city
     here.type = 'button';
     here.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 3.6 5 9 5 9s5-5.4 5-9a5 5 0 0 0-5-5zm0 6.8A1.8 1.8 0 1 1 8 4.2a1.8 1.8 0 0 1 0 3.6z"/></svg>';
     here.title = tr('rollHere');
     here.setAttribute('aria-label', `${tr('rollHere')}: ${p.name}`);
-    here.addEventListener('click', () => rollUntilBetter(p.inc, p.name, p));
+    here.addEventListener('click', () => {
+      if (p.country.sea && !settings.sea) { settings.sea = true; saveSettings(); rebuildPool(); } // asking for it turns it on
+      rollUntilBetter(p.inc, p.name, p);
+    });
     const acts = document.createElement('span');
     acts.className = 'acts';
     acts.append(here, go);
