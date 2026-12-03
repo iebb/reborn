@@ -118,7 +118,7 @@ async function loadGrid() {
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
     const id = idx + 1, a = start[id], b = start[id + 1];
     for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
-    const u = { id, name, parent, ratio, country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    const u = { id, name, parent, ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
     if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
     return u;
   });

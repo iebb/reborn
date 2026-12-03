@@ -29,6 +29,7 @@ W, H = 3600, 1800
 POP_SCALE = 2
 SMALL_COUNTRY = 1_000_000
 MAX_CHOICE = 10_000_000
+MAX_RATIO = 2.0  # cap on local GDP relative to the national average (output booked in a place overstates what residents have)
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 cache = sys.argv[1]
@@ -286,7 +287,7 @@ if os.path.exists(gdp_path):
         if rec[0] is None or u_w[k + 1] < 0.5 * max(rec[3], 1) or c_w[rec[2]] <= 0:
             continue  # whole-country choice, or too little coverage to trust
         ratio = (u_g[k + 1] / u_w[k + 1]) / (c_g[rec[2]] / c_w[rec[2]])
-        ratio = round(float(min(max(ratio, 0.15), 8.0)), 3)
+        ratio = round(float(min(max(ratio, 0.15), MAX_RATIO)), 3)
         if ratio != 1:
             rec.append(ratio)
             n_local += 1
