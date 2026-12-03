@@ -1050,6 +1050,9 @@ function makeDart() {
 // Darts by the hundred thousand: a simplified dart drawn as instances of one mesh, so there is no limit on how
 // many lives can have one. The newest thrown darts stay full models (they wobble and animate); simulated lives
 // and older thrown darts are these.
+// The globe shows the latest LIVE_KEEP lives (fewer on phones); older dots and darts are overwritten in turn.
+const LIVE_KEEP = Math.min(screen.width, screen.height) <= 760 || lowPower ? 30000 : 100000; // by screen: a hidden tab reports no width
+
 const pins = (() => {
   const tri = [], col = [], c = new THREE.Color();
   const face = (hex, ...pts) => { c.set(hex); for (const p of pts) { tri.push(...p); col.push(c.r, c.g, c.b); } };
@@ -1076,7 +1079,7 @@ const pins = (() => {
     shader.uniforms.uSize = size;
     shader.vertexShader = `uniform float uSize;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed *= uSize;')}`;
   };
-  let cap = 4096, count = 0, mesh = null, shown = true;
+  let cap = 4096, count = 0, head = 0, mesh = null, shown = true;
   const refs = []; // per dart: a life's record, or the index of a simulated life
   const build = () => {
     const next = new THREE.InstancedMesh(geometry, material, cap);
@@ -1095,29 +1098,35 @@ const pins = (() => {
     get matrices() { return mesh.instanceMatrix.array; },
     set visible(v) { shown = v; mesh.visible = v; },
     add(p, ref) { // p: the landing point as a unit vector in globe space
-      if (count === cap) { cap *= 2; build(); }
+      if (count === cap && cap < LIVE_KEEP) { cap = Math.min(cap * 2, LIVE_KEEP); build(); }
+      const slot = count < cap ? count++ : head; // once full, the oldest dart makes way
+      if (count === cap) head = (slot + 1) % cap;
       dir.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.55).sub(p).normalize(); // nose towards the centre, leaning a little
       m4.compose(p, quat.setFromUnitVectors(Z, dir), one);
-      mesh.setMatrixAt(count, m4);
-      refs.push(ref);
-      mesh.count = ++count;
+      mesh.setMatrixAt(slot, m4);
+      refs[slot] = ref;
+      mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     },
-    clear() { count = 0; mesh.count = 0; refs.length = 0; },
+    clear() { count = 0; head = 0; mesh.count = 0; refs.length = 0; },
   };
 })();
 
-// Every landing point, as one cloud of round dots that keep their size on screen at any zoom. They are never
-// removed (only Reset clears them), however many lives there are.
+// Every landing point, as one cloud of round dots that keep their size on screen at any zoom: the latest
+// LIVE_KEEP of them. Outlined while there are few; plain coloured circles once darts give way to dots.
 const dots = (() => {
-  let cap = 4096, count = 0;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 32;
-  const cx = cv.getContext('2d');
-  cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(16, 16, 14, 0, Math.PI * 2); cx.fill();
-  cx.lineWidth = 3; cx.strokeStyle = 'rgba(20, 16, 10, 0.9)'; cx.stroke();
+  let cap = 4096, count = 0, head = 0;
+  const disc = (outline) => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(16, 16, 14, 0, Math.PI * 2); cx.fill();
+    if (outline) { cx.lineWidth = 3; cx.strokeStyle = 'rgba(20, 16, 10, 0.9)'; cx.stroke(); }
+    return new THREE.CanvasTexture(cv);
+  };
+  const outlined = disc(true), plain = disc(false);
   const material = new THREE.PointsMaterial({
-    size: 7 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, map: new THREE.CanvasTexture(cv), alphaTest: 0.5,
+    size: 7 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, map: outlined, alphaTest: 0.5,
   });
   // 7 px each while there are few; down to 2 px when there are hundreds of thousands, so the map stays visible
   const dotSize = () => Math.min(7, Math.max(2, 7 * (400 / Math.max(count, 400)) ** 0.3)) * renderer.getPixelRatio();
@@ -1136,14 +1145,17 @@ const dots = (() => {
   globe.add(points);
   return {
     add(p, color) {
-      if (count === cap) { cap *= 2; alloc(); }
-      geometry.attributes.position.setXYZ(count, p.x * 1.004, p.y * 1.004, p.z * 1.004);
-      geometry.attributes.color.setXYZ(count, color.r, color.g, color.b);
+      if (count === cap && cap < LIVE_KEEP) { cap = Math.min(cap * 2, LIVE_KEEP); alloc(); }
+      const slot = count < cap ? count++ : head; // once full, the oldest dot makes way
+      if (count === cap) head = (slot + 1) % cap;
+      geometry.attributes.position.setXYZ(slot, p.x * 1.004, p.y * 1.004, p.z * 1.004);
+      geometry.attributes.color.setXYZ(slot, color.r, color.g, color.b);
       geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
-      geometry.setDrawRange(0, ++count);
+      geometry.setDrawRange(0, count);
       material.size = dotSize();
     },
-    clear() { count = 0; geometry.setDrawRange(0, 0); material.size = dotSize(); },
+    set plain(v) { const map = v ? plain : outlined; if (material.map !== map) { material.map = map; material.needsUpdate = true; } },
+    clear() { count = 0; head = 0; geometry.setDrawRange(0, 0); material.size = dotSize(); },
   };
 })();
 
@@ -1334,7 +1346,7 @@ function addImpact(res, p, dart) {
   rings.push({ mesh: ring, t: 0, k: landed.length > 20 ? 0.6 : 1 }); // smaller still in a crowd
 }
 
-const DOTS_ONLY_ABOVE = 100000;
+const DOTS_ONLY_ABOVE = 1000; // more lives than this on the globe: no darts, only plain dots
 const MAX_DARTS = 600; // full dart models kept; older ones turn into the simplified kind, so none ever disappears
 function keepDart(dart) {
   landed.push(dart);
@@ -1636,9 +1648,9 @@ function simPush(birth, lifeNo) {
   if (S.rarest < 0 || birth.country.births < countries[S.cidx[S.rarest]].births) S.rarest = i;
   return i;
 }
-// Only the latest SIM_KEEP simulated lives are kept for the history: older ones make room (they stay counted, and
-// their landing dots stay on the globe).
-const SIM_KEEP = 20000;
+// Only the latest SIM_KEEP simulated lives are kept, for the history and on the globe: older ones make room (they
+// stay counted in the totals).
+const SIM_KEEP = LIVE_KEEP;
 function simMakeRoom(k) {
   const S = simLives, drop = S.n + k - SIM_KEEP;
   if (drop <= 0) return;
@@ -2560,9 +2572,10 @@ function tick() {
   const darts = landed.length + pins.count;
   const packed = darts > 20 ? Math.sqrt(20 / darts) / Math.max(zf, 0.02) : 1;
   const crowd = Math.min(1, Math.max(0.3, packed));
-  // past 100,000 lives the darts are dropped from view and only the landing dots are drawn
+  // past 1,000 lives the darts are dropped from view and only plain landing dots are drawn
   const dotsOnly = darts > DOTS_ONLY_ABOVE;
   pins.visible = !dotsOnly;
+  dots.plain = dotsOnly;
   for (const d of landed) {
     if (d === flight?.dart) continue;
     d.visible = !dotsOnly;
