@@ -1397,5 +1397,12 @@ boot().catch((err) => {
   $('loading').textContent = 'Could not load the globe — serve this folder over http: python3 -m http.server 4173';
 });
 
+// Star count on the GitHub link (left blank if the API is unreachable or rate-limited).
+fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() : null)).then((repo) => {
+  if (repo?.stargazers_count == null) return;
+  $('gh-stars').textContent = `★ ${fmt(repo.stargazers_count)}`;
+  $('gh-stars').hidden = false;
+}).catch(() => {});
+
 // Small hooks for checking the simulator from the console.
 window.reborn = { cameraObj: camera, dartAt, landed, simpleName, mergeCityDistricts, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

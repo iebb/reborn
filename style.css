@@ -61,6 +61,25 @@ html, body {
   color: var(--dim);
 }
 
+.gh {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  color: var(--dim);
+  font: 600 12px var(--sans);
+  text-decoration: none;
+}
+.gh:hover { color: var(--ink); }
+.gh svg { width: 14px; height: 14px; }
+.gh-stars { padding-left: 7px; border-left: 1px solid var(--faint); color: var(--amber); font-variant-numeric: tabular-nums; }
+.gh-stars[hidden] { display: none; }
+
 .card, .tally {
   position: fixed;
   background: var(--panel);
@@ -421,6 +440,10 @@ kbd {
   .brand { top: calc(12px + env(safe-area-inset-top)); left: 14px; max-width: 60vw; }
   .brand h1 { font-size: 28px; }
   .brand p { display: none; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .gh { margin-top: 0; padding: 3px 8px 3px 6px; font-size: 11px; }
+  .gh > span:first-of-type { display: none; }
+  .gh-stars { padding-left: 0; border-left: 0; }
   .hint { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); font-size: 12px; max-width: 92vw; }
   .hint .wide { display: none; }
 

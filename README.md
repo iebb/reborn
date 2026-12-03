@@ -42,3 +42,7 @@ Births: UN WPP 2024 / Wikipedia · Population: GHS-POP (JRC) · Boundaries: Natu
 Cities: GeoNames · Economy: World Bank; Kummu et al. · Globe: NASA Blue Marble, Solar System Scope ·
 Close-up imagery: Esri World Imagery ·
 Flags: Twemoji (CC BY 4.0).
+
+## Licence
+
+Code: MIT (see `LICENSE`). The data, textures and flags keep the licences of their sources listed above.
