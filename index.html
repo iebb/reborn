@@ -112,8 +112,9 @@
   <div class="gacha-box settings-box" role="dialog" data-i18n-aria="ranking">
     <h2 data-i18n="ranking"></h2>
     <p class="set-summary" id="rank-note"></p>
-    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"></div>
+    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"><select class="hist-sort" id="rank-sort" data-i18n-aria="sortBy" data-i18n-title="sortBy"></select></div>
     <ol id="rank-list"></ol>
+    <div class="set-row rank-pager"><button id="rank-prev" type="button" aria-label="Previous page">‹</button><span id="rank-page"></span><button id="rank-next" type="button" aria-label="Next page">›</button></div>
     <div class="gacha-actions">
       <button id="ranking-close" type="button" class="primary" data-i18n="close"></button>
     </div>

@@ -33,6 +33,8 @@ The app only needs the files in `data/`. To regenerate them:
 | --- | --- | --- |
 | `data/births.js` | `node tools/build-data.mjs` | `data/source.wiki` (Wikipedia wikitext) |
 | `data/us-metro.json` | `python3 tools/build_us_metro.py CAINC1__ALL_AREAS.csv cities15000.txt` | BEA county personal income (CAINC1), GeoNames |
+| `data/region-income.json` | `python3 tools/build_region_income.py` | `data/cn-income.wiki` (Wikipedia: Chinese provinces by disposable income) |
+| local ratios in `data/units.json` | `python3 tools/build_ratios.py cache/gdp01.npy` | the GDP grid; no caps |
 | `data/pip-median.json` | `python3 tools/build_pip.py pip.json` | World Bank Poverty and Inequality Platform |
 | `data/econ.js` | `node tools/build-econ.mjs` | World Bank API, `data/pip-median.json`, `data/wealth.wiki` (Wikipedia: wealth per adult) |
 | `data/cities.json` | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |

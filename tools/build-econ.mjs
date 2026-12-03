@@ -141,6 +141,12 @@ for (const [iso, e] of Object.entries(out)) {
     e.med = +(perDay * 365 * US_INFLATION_SINCE_2021 * (e.gdp / e.ppp)).toPrecision(4);
     (e.y ??= {}).med = year;
   }
+  // China publishes its own median: the World Bank's figure for it is a consumption survey, which reads far below
+  // income. National Bureau of Statistics, 2024: median disposable income per person 34,707 yuan, at 7.19 to the dollar.
+  const MED_OFFICIAL = { CN: [2024, 34707 / 7.19] };
+  for (const [iso, [year, value]] of Object.entries(MED_OFFICIAL)) {
+    if (out[iso]) { out[iso].med = Math.round(value); (out[iso].y ??= {}).med = year; }
+  }
   const known = Object.values(out).filter((e) => e.med != null && e.inc != null).map((e) => ({ inc: e.inc, r: e.med / e.inc }));
   const ratioNear = (inc) => {
     const rs = known.slice().sort((a, b) => Math.abs(Math.log(a.inc / inc)) - Math.abs(Math.log(b.inc / inc))).slice(0, 25).map((k) => k.r).sort((a, b) => a - b);

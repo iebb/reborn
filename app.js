@@ -143,7 +143,7 @@ async function loadGrid() {
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
     const id = idx + 1, a = start[id], b = start[id + 1];
     for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
-    const u = { id, gid: id, name: simpleName(name), parent: simpleName(parent), ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    const u = { id, gid: id, name: simpleName(name), parent: simpleName(parent), ratio, country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
     if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
     return u;
   });
@@ -255,9 +255,8 @@ function buildCityPlaces() {
     // the local figure is held close to the national one.
     const cap = window.ECON_DATA?.[country.iso]?.localCap;
     for (const p of chosen) {
-      // Regional GDP only hints at how a city's typical income differs from the country's, and it runs wild in
-      // oil, mining and head-office districts: the local factor is its square root (2x GDP -> 1.41x income).
-      p.ratio = Math.sqrt(p.pop > 0 ? p.ratio / p.pop : 1);
+      // the local factor is the regional GDP ratio as measured, with no compression or cap
+      p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
       if (cap) p.ratio = Math.min(Math.max(p.ratio, 2 - cap), cap);
     }
   }
@@ -299,20 +298,20 @@ function applyUsMetro() {
     const state = /Columbia/.test(p.parent ?? '') ? 'Washington, D.C.' : p.parent;
     const ratio = byKey.get(`${p.name}|${state}`);
     if (ratio == null) continue;
-    p.ratio = ratio ** 0.85; // the figures are averages; the median person's income spreads a little less
+    p.ratio = ratio; // as the BEA reports it
     anchors.push(p);
   }
   const anchored = new Set(anchors), absorbed = new Map();
   for (const p of us) {
     if (anchored.has(p)) continue;
-    // a suburb takes its metro's figure; a city far from any listed metro keeps the model's, held near average
+    // a suburb takes its metro's figure; a city far from any listed metro keeps the model's
     const kLon = 111.2 * Math.cos((p.city[2] * Math.PI) / 180);
     let near = null, best = 60;
     for (const a of anchors) {
       const km = Math.hypot((a.city[1] - p.city[1]) * kLon, (a.city[2] - p.city[2]) * 111.2);
       if (km < best) { best = km; near = a; }
     }
-    p.ratio = near ? near.ratio : Math.min(Math.max(p.ratio, 0.75), 1.1);
+    if (near) p.ratio = near.ratio;
     // it is simply part of that metropolis, state line or not: one place, not a row of identical ones
     if (near) absorbed.set(p, near);
   }
@@ -332,9 +331,46 @@ function applyUsMetro() {
     indexPlaceCells();
     us = us.filter((p) => p.pop > 0);
   }
-  // keep the country's overall level where the national figure puts it
-  const mean = us.reduce((t, p) => t + p.ratio * p.pop, 0) / us.reduce((t, p) => t + p.pop, 0);
-  for (const p of us) p.ratio /= mean;
+}
+
+// Countries with measured income by region (data/region-income.json; China's provinces so far): each region's
+// cities are scaled so that their average is the region's real figure. Differences between cities inside a region
+// still come from regional GDP.
+let regionIncome = {};
+function applyRegionIncome() {
+  for (const [iso, { regions }] of Object.entries(regionIncome)) {
+    const table = Object.entries(regions).map(([name, ratio]) => [plainName(name), ratio]);
+    const groups = new Map();
+    for (const p of grid.places) {
+      if (!p || p.pop <= 0 || p.country.iso !== iso || !p.parent) continue;
+      const key = plainName(p.parent);
+      const hit = table.find(([name]) => name === key) ?? table.find(([name]) => key.startsWith(name) || name.startsWith(key));
+      if (!hit) continue;
+      let g = groups.get(hit[0]);
+      if (!g) groups.set(hit[0], (g = { ratio: hit[1], places: [] }));
+      g.places.push(p);
+    }
+    for (const g of groups.values()) {
+      const mean = g.places.reduce((t, p) => t + p.ratio * p.pop, 0) / g.places.reduce((t, p) => t + p.pop, 0);
+      for (const p of g.places) p.ratio *= g.ratio / mean;
+    }
+  }
+}
+
+// Whatever the local figures are built from, a country's cities must average out to the national figure.
+function normaliseRatios() {
+  const sums = new Map();
+  for (const p of grid.places) {
+    if (!p || p.pop <= 0) continue;
+    const t = sums.get(p.country) ?? [0, 0];
+    t[0] += p.ratio * p.pop; t[1] += p.pop;
+    sums.set(p.country, t);
+  }
+  for (const p of grid.places) {
+    if (!p || p.pop <= 0) continue;
+    const [a, b] = sums.get(p.country);
+    if (a > 0) p.ratio /= a / b;
+  }
 }
 
 // ───────────────────────── settings: which cities are in play ─────────────────────────
@@ -1840,7 +1876,7 @@ document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.ta
 let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
 function buildRanking() {
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
-  for (const p of ranking) p.inc = p.country.wealth * p.ratio;
+  for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.share = shareOf(p.country, p); }
   ranking.sort((a, b) => b.inc - a.inc);
   ranking.forEach((p, i) => { p.rank = i + 1; });
 }
@@ -1890,24 +1926,31 @@ function rollUntilBetter(target, name) {
   throwDart(null, { birth, tries, beat: name });
 }
 
-const RANK_ROWS = 300; // rows drawn at once; search to reach the rest
+const RANK_PAGE = 50;
+let rankSort = 'income', rankPage = 0;
+const pctText = (share) => { const pct = share * 100; return `${pct >= 0.1 ? fmt(pct, 2) : Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`; };
 function renderRanking() {
   const q = $('rank-search').value.trim().toLowerCase();
+  let rows = ranking;
+  if (q) rows = rows.filter((p) => `${p.name} ${p.native ?? ''} ${p.parent ?? ''} ${cName(p.country)} ${p.country.name}`.toLowerCase().includes(q));
+  if (rankSort !== 'income') {
+    rows = rows.slice();
+    if (rankSort === 'rarity') rows.sort((a, b) => a.share - b.share);
+    else if (rankSort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name, 'en', { ignorePunctuation: true, sensitivity: 'base' }));
+    else rows.sort((a, b) => cName(a.country).localeCompare(cName(b.country), NUM_LOCALE) || a.rank - b.rank);
+  }
+  const pages = Math.max(1, Math.ceil(rows.length / RANK_PAGE));
+  rankPage = Math.min(Math.max(rankPage, 0), pages - 1);
   const list = $('rank-list');
   list.textContent = '';
-  let shownRows = 0;
-  for (const p of ranking) {
-    if (q) {
-      const hay = `${p.name} ${p.native ?? ''} ${p.parent ?? ''} ${cName(p.country)} ${p.country.name}`.toLowerCase();
-      if (!hay.includes(q)) continue;
-    }
-    if (++shownRows > RANK_ROWS) break;
+  for (const p of rows.slice(rankPage * RANK_PAGE, (rankPage + 1) * RANK_PAGE)) {
     const li = document.createElement('li');
     li.dataset.tier = tierOf(p.inc)?.key ?? 'none';
     const rank = document.createElement('i'); rank.textContent = fmt(p.rank);
     const nm = document.createElement('span'); nm.append(flagImg(p.country.iso), ` ${p.name}`);
     const where = document.createElement('small'); where.textContent = [p.native, cName(p.country)].filter(Boolean).join(' · ');
     nm.append(where);
+    const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = usd(p.inc);
     const go = document.createElement('button');
     go.type = 'button';
@@ -1915,19 +1958,31 @@ function renderRanking() {
     go.title = tr('rollUntil');
     go.setAttribute('aria-label', `${tr('rollUntil')}: ${p.name}`);
     go.addEventListener('click', () => rollUntilBetter(p.inc, p.name));
-    li.append(rank, nm, amount, go);
+    li.append(rank, nm, share, amount, go);
     list.append(li);
   }
+  list.scrollTop = 0;
+  $('rank-page').textContent = `${fmt(rankPage + 1)} / ${fmt(pages)}`;
+  $('rank-prev').disabled = rankPage === 0;
+  $('rank-next').disabled = rankPage >= pages - 1;
   $('rank-note').textContent = tr('rankNote', { n: fmt(ranking.length) });
+}
+{
+  const pick = $('rank-sort');
+  for (const [value, key] of [['income', 'rankByIncome'], ['rarity', 'rankByRarity'], ['country', 'rankByCountry'], ['name', 'rankByName']]) pick.add(new Option(tr(key), value));
+  pick.addEventListener('change', () => { rankSort = pick.value; rankPage = 0; renderRanking(); });
+  $('rank-prev').addEventListener('click', () => { rankPage--; renderRanking(); });
+  $('rank-next').addEventListener('click', () => { rankPage++; renderRanking(); });
 }
 $('ranking-open').addEventListener('click', () => {
   if (flight || busy || drawing) return;
   $('rank-search').value = '';
+  rankPage = 0;
   renderRanking();
   $('ranking').hidden = false;
 });
 $('ranking-close').addEventListener('click', () => { $('ranking').hidden = true; });
-$('rank-search').addEventListener('input', renderRanking);
+$('rank-search').addEventListener('input', () => { rankPage = 0; renderRanking(); });
 
 // ───────────────────────── settings dialog ─────────────────────────
 
@@ -2281,9 +2336,12 @@ async function boot() {
     loadGrid(),
     loadCities(),
     fetch('data/us-metro.json', { cache: 'no-cache' }).then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
+    fetch('data/region-income.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
   ]);
   buildCityPlaces();
+  applyRegionIncome();
   applyUsMetro();
+  normaliseRatios();
   buildRanking();
   setTierCutoffs();
   rebuildPool();
