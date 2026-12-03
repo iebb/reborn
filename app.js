@@ -524,11 +524,78 @@ function markVisited(country, unit) {
   paintPlace(vctx, country, unit, false);
 }
 
+// The highlighted city area, drawn on its own high-resolution patch of the globe as a smooth glow (the shared
+// overlay has barely one pixel per cell, which looked blocky up close).
+const glow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+glow.renderOrder = 52;
+glow.visible = false;
+globe.add(glow);
+const glowCanvas = document.createElement('canvas');
+const glowTex = new THREE.CanvasTexture(glowCanvas);
+glowTex.colorSpace = THREE.SRGBColorSpace;
+glow.material.map = glowTex;
+
+// Returns false when the area is too big for a patch (it wraps the globe); the caller then paints it the old way.
+function showGlow(u) {
+  const pad = 3, { w: gw, h: gh, pid } = grid;
+  const x0 = Math.max(u.x0 - pad, 0), x1 = Math.min(u.x1 + pad, gw - 1), y0 = Math.max(u.y0 - pad, 0), y1 = Math.min(u.y1 + pad, gh - 1);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const s = Math.min(14, Math.floor(1536 / Math.max(w, h))); // canvas pixels per 0.1° cell
+  if (s < 2) return false;
+  glowCanvas.width = w * s; glowCanvas.height = h * s;
+  const ctx = glowCanvas.getContext('2d');
+  ctx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+  // a soft blob per populated cell; overlapping blobs merge into one smooth shape
+  const r = s * 1.45;
+  const blob = document.createElement('canvas');
+  blob.width = blob.height = Math.ceil(r * 2);
+  const bx = blob.getContext('2d');
+  const grad = bx.createRadialGradient(r, r, 0, r, r, r);
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)'); grad.addColorStop(0.45, 'rgba(255,255,255,0.55)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  bx.fillStyle = grad; bx.fillRect(0, 0, blob.width, blob.height);
+  for (let y = u.y0; y <= u.y1; y++) {
+    for (let x = u.x0; x <= u.x1; x++) {
+      if (pid[y * gw + x] === u.pid) ctx.drawImage(blob, (x - x0 + 0.5) * s - r, (y - y0 + 0.5) * s - r);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-in'; // keep the shape, tint it amber
+  ctx.fillStyle = 'rgba(255, 186, 82, 0.62)';
+  ctx.fillRect(0, 0, glowCanvas.width, glowCanvas.height);
+  ctx.globalCompositeOperation = 'source-over';
+  glowTex.dispose();
+  glowTex.needsUpdate = true;
+  // the patch of sphere it sits on
+  const lon0 = -180 + x0 * (360 / gw), lon1 = -180 + (x1 + 1) * (360 / gw), lat0 = 90 - y0 * (180 / gh), lat1 = 90 - (y1 + 1) * (180 / gh);
+  const nx = Math.min(48, Math.max(2, w)), ny = Math.min(48, Math.max(2, h));
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= ny; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const v = llToVec(lon0 + ((lon1 - lon0) * i) / nx, lat0 + ((lat1 - lat0) * j) / ny, 1.0026);
+      pos.push(v.x, v.y, v.z);
+      uv.push(i / nx, 1 - j / ny);
+    }
+  }
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  glow.geometry.dispose();
+  glow.geometry = new THREE.BufferGeometry();
+  glow.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  glow.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  glow.geometry.setIndex(idx);
+  glow.visible = true;
+  return true;
+}
+
 function drawOverlay(country, unit) {
   octx.clearRect(0, 0, OW, OH);
   octx.drawImage(baseCanvas, 0, 0);
   octx.drawImage(visitedCanvas, 0, 0);
-  if (country) paintPlace(octx, country, unit, true);
+  glow.visible = false;
+  if (country && !(unit?.pid && showGlow(unit))) paintPlace(octx, country, unit, true);
   drawArea(octx);
   overlayTex.needsUpdate = true;
 }
@@ -618,6 +685,7 @@ const tileLoader = new THREE.TextureLoader();
 tileLoader.setCrossOrigin('anonymous');
 let tileClock = 0, tileLevel = -1;
 let overlayMesh = null;
+let borderMaterial = null; // country borders: needs the viewport size to keep its lines a constant width
 
 function makeTile(z, x, y) {
   const n = 2 ** z, seg = z <= 4 ? 12 : z <= 6 ? 8 : 4, R = 1.0006;
@@ -1756,6 +1824,7 @@ function resize() {
   viewShift = compact() && h > w ? Math.round(h * 0.11) : 0;
   if (viewShift) camera.setViewOffset(w, h, 0, viewShift, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
+  if (borderMaterial) borderMaterial.uniforms.halfView.value.set(w / 2, h / 2); // in CSS pixels, like its width
   const fit = Math.min(halfV, halfV * camera.aspect);
   baseDist = 1 / ((compact() ? 0.74 : 0.6) * fit);
   if (autoSpin || flight) camTarget = baseDist;
@@ -1879,11 +1948,48 @@ async function boot() {
   globe.add(earth);
 
   const bctx = baseCanvas.getContext('2d');
-  bctx.beginPath();
-  d3.geoPath(projection, bctx)(topojson.mesh(atlas, atlas.objects.countries));
-  bctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-  bctx.lineWidth = OW / 3400;
-  bctx.stroke();
+  void bctx; // borders are no longer painted into the overlay: they are real lines, sharp at any zoom
+  {
+    // One quad per border segment, widened in the vertex shader to a constant width on screen.
+    const pos = [], other = [], side = [], idx = [];
+    let n = 0;
+    for (const line of topojson.mesh(atlas, atlas.objects.countries).coordinates) {
+      for (let i = 0; i + 1 < line.length; i++) {
+        const a = llToVec(line[i][0], line[i][1], 1.0022), b = llToVec(line[i + 1][0], line[i + 1][1], 1.0022);
+        pos.push(a.x, a.y, a.z, a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y, b.z);
+        other.push(b.x, b.y, b.z, b.x, b.y, b.z, a.x, a.y, a.z, a.x, a.y, a.z);
+        side.push(1, -1, -1, 1);
+        idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+        n += 4;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('other', new THREE.Float32BufferAttribute(other, 3));
+    geo.setAttribute('side', new THREE.Float32BufferAttribute(side, 1));
+    geo.setIndex(idx);
+    borderMaterial = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { halfView: { value: new THREE.Vector2((innerWidth || 1200) / 2, (innerHeight || 800) / 2) }, width: { value: 1.25 }, color: { value: new THREE.Vector4(1, 1, 1, 0.5) } },
+      vertexShader: `
+        attribute vec3 other; attribute float side;
+        uniform vec2 halfView; uniform float width;
+        void main() {
+          vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 b = projectionMatrix * modelViewMatrix * vec4(other, 1.0);
+          vec2 d = b.xy / b.w * halfView - a.xy / a.w * halfView;   // the segment's direction on screen, in pixels
+          float len = length(d);
+          d = len > 1e-4 ? d / len : vec2(1.0, 0.0);
+          a.xy += vec2(-d.y, d.x) * side * (width * 0.5) / halfView * a.w;
+          gl_Position = a;
+        }`,
+      fragmentShader: 'uniform vec4 color; void main() { gl_FragColor = color; }',
+    });
+    const borders = new THREE.Mesh(geo, borderMaterial);
+    borders.renderOrder = 51;
+    borders.frustumCulled = false;
+    globe.add(borders);
+  }
   const overlay = new THREE.Mesh(
     new THREE.SphereGeometry(1.002, 96, 64),
     new THREE.MeshBasicMaterial({ map: overlayTex, transparent: true, depthWrite: false }),
