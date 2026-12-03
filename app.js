@@ -796,14 +796,14 @@ function addImpact(res, p, dart) {
   const color = new THREE.Color(res.tier?.color ?? '#ffb547');
   dots.add(normal, color);
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.03, 0.038, 48),
+    new THREE.RingGeometry(0.022, 0.027, 40),
     new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
   );
   ring.position.copy(normal).multiplyScalar(1.006);
   ring.lookAt(normal.clone().multiplyScalar(2));
   ring.renderOrder = 60;
   globe.add(ring);
-  rings.push({ mesh: ring, t: 0 });
+  rings.push({ mesh: ring, t: 0, k: landed.length > 20 ? 0.6 : 1 }); // smaller still in a crowd
 }
 
 const MAX_DARTS = 2000; // darts kept stuck in the globe; beyond that the oldest go, but their landing dots stay
@@ -1531,8 +1531,8 @@ function tick() {
   for (let i = rings.length - 1; i >= 0; i--) {
     const r = rings[i];
     r.t += dt;
-    const u = r.t / 1.1;
-    r.mesh.scale.setScalar((1 + u * 7) * Math.min(zf * 2.2, 1));
+    const u = r.t / 0.9;
+    r.mesh.scale.setScalar((1 + u * 2.6) * r.k * Math.min(zf * 2.2, 1));
     r.mesh.material.opacity = Math.max(1 - u, 0);
     if (u >= 1) { globe.remove(r.mesh); rings.splice(i, 1); }
   }
