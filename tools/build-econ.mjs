@@ -20,8 +20,8 @@ const INDICATORS = {
 // households spend, from national statistics offices and UN/INSEE/CIA estimates. Approximate: flagged est = 2.
 const MANUAL = {
   KP: [650, 0.6], TW: [34000, 0.46], YT: [12500, 0.6], RE: [27000, 0.62], EH: [2500, 0.6], GF: [17300, 0.6],
-  GP: [27000, 0.62], MQ: [29000, 0.62], JE: [60000, 0.45], GG: [65000, 0.45], GI: [100000, 0.3], VG: [45000, 0.4],
-  BQ: [27000, 0.55], AI: [25000, 0.6], CK: [22000, 0.55], WF: [12000, 0.6], BL: [50000, 0.5], TK: [6500, 0.6],
+  GP: [27000, 0.62], MQ: [29000, 0.62], JE: [60000, 0.65], GG: [65000, 0.62], GI: [100000, 0.35], VG: [45000, 0.4],
+  BQ: [27000, 0.55], AI: [25000, 0.6], CK: [22000, 0.55], WF: [12000, 0.6], BL: [50000, 0.7], TK: [6500, 0.6],
   SH: [8500, 0.6], MS: [16000, 0.6], FK: [90000, 0.25], PM: [30000, 0.55], NU: [19000, 0.55],
 };
 const out = {};
@@ -52,11 +52,12 @@ for (const [iso, [gdp, share]] of Object.entries(MANUAL)) {
   out[iso] = { ...out[iso], gdp, hh: Math.round(gdp * share), est: 2 };
 }
 // Micro-states whose GDP is mostly commuter and corporate output: rough household share instead of the income-band median.
-// Monaco: no official household accounts. Built up from housing (about 35 m2 a person at the 2025 market rent of
-// ~EUR 125/m2/month per Savills, discounted for the state-subsidised Monegasque sector: roughly $40,000 a person)
-// plus non-housing spending somewhat above Switzerland's ~$42,000, residents being far wealthier (~$55,000):
-// about $95,000, a third of GDP. A judgement call, not a measured figure.
-const SHARE_FIX = { MC: 33, LI: 25 };
+// Monaco: no official household accounts, so this is a judgement call, not a measured figure. Its residents are
+// the richest population anywhere (roughly a third are dollar millionaires) and housing alone runs to about
+// $60,000 a person a year at the 2025 market rent of ~EUR 125/m2/month (Savills). It is set well clear of the
+// richest US metro areas (which reach about $120,000 here): $170,000, or 59% of GDP per person.
+// Liechtenstein: much of its GDP is earned by commuters; residents are set a little above Switzerland.
+const SHARE_FIX = { MC: 59, LI: 30 };
 for (const [iso, share] of Object.entries(SHARE_FIX)) {
   const e = out[iso];
   if (e?.gdp != null && e.hhShare == null) { e.hh = +(e.gdp * share / 100).toPrecision(4); e.est = 2; }
