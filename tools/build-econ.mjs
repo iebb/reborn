@@ -83,9 +83,17 @@ for (const e of Object.values(out)) {
 //  - Places with no GNI figure: 95% of GDP per person, or a rough figure below where GDP is known to mislead
 //    (Monaco and Gibraltar: commuters; the Falklands: fishing licences). All of these are flagged incEst.
 const INC_SHARE_OF_GDP = { IE: 0.57 };
+//  - Offshore finance centres: GNI counts the earnings of international insurers, funds and gaming firms that
+//    residents never see. Bermuda, the Cayman Islands and the Isle of Man are set from residents' incomes instead
+//    (rough figures, a little under or around the big rich economies they sit beside).
 const INC_MANUAL = { MC: 250000, GI: 60000, FK: 60000, TW: 35000 }; // Monaco: set clear of the richest US metro areas (~$175,000)
+const INC_OVERRIDE = { BM: 80000, KY: 60000, IM: 55000 };
+// Countries whose regional GDP is distorted too: local figures stay within this factor of the national one.
+const LOCAL_CAP = { IE: 1.15 };
 for (const [iso, e] of Object.entries(out)) {
-  if (INC_SHARE_OF_GDP[iso] && e.gdp != null) { e.inc = Math.round(e.gdp * INC_SHARE_OF_GDP[iso]); e.incEst = 1; }
+  if (LOCAL_CAP[iso]) e.localCap = LOCAL_CAP[iso];
+  if (INC_OVERRIDE[iso]) { e.inc = INC_OVERRIDE[iso]; e.incEst = 1; }
+  else if (INC_SHARE_OF_GDP[iso] && e.gdp != null) { e.inc = Math.round(e.gdp * INC_SHARE_OF_GDP[iso]); e.incEst = 1; }
   else if (e.gni != null) e.inc = e.gni;
   else if (INC_MANUAL[iso]) { e.inc = INC_MANUAL[iso]; e.incEst = 1; }
   else if (e.gdp != null) { e.inc = Math.round(e.gdp * 0.95); e.incEst = 1; }

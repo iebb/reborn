@@ -236,7 +236,13 @@ function buildCityPlaces() {
         pid[cell] = p.pid;
       }
     }
-    for (const p of chosen) p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
+    // Where a country's regional GDP is itself distorted (Ireland: multinationals book profits in Cork and Dublin),
+    // the local figure is held close to the national one.
+    const cap = window.ECON_DATA?.[country.iso]?.localCap;
+    for (const p of chosen) {
+      p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
+      if (cap) p.ratio = Math.min(Math.max(p.ratio, 2 - cap), cap);
+    }
   }
   // each city's cells, grouped, with running population: lets a birth be drawn straight from a chosen city
   const fill = new Uint32Array(places.length + 1);
@@ -1619,22 +1625,22 @@ function toast(text) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
 }
 
-// Keep drawing lives until one lands somewhere richer than `target`, then throw the dart for that one.
+// Keep drawing lives, with no limit, until one lands somewhere at least as rich as `target`; then throw the dart
+// for that one.
 // Only the life that made it is kept; the card says how many tries it took.
 function rollUntilBetter(target, name) {
   if (busy || flight || drawing) return;
   let better = 0, prev = 0;
   pool.items.forEach((it, i) => {
     const w = it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth;
-    if (w > target) better += pool.cum[i] - prev;
+    if (w >= target) better += pool.cum[i] - prev;
     prev = pool.cum[i];
   });
   if (!better) { toast(tr('nothingBetter')); return; }
   $('ranking').hidden = true;
   $('gacha').hidden = true;
   let birth, tries = 0;
-  do { birth = drawBirth(); tries++; } while (birth.country.wealth * (birth.unit?.ratio ?? 1) <= target && tries < 5e6);
-  if (birth.country.wealth * (birth.unit?.ratio ?? 1) <= target) { toast(tr('nothingBetter')); return; }
+  do { birth = drawBirth(); tries++; } while (birth.country.wealth * (birth.unit?.ratio ?? 1) < target); // ends: something in play qualifies
   throwDart(null, { birth, tries, beat: name });
 }
 
