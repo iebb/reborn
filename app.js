@@ -118,12 +118,80 @@ async function loadGrid() {
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
     const id = idx + 1, a = start[id], b = start[id + 1];
     for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
-    const u = { id, name, parent, ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    const u = { id, gid: id, name, parent, ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
     if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
     return u;
   });
   for (const c of countries) if (c.units) c.gridPop = c.units.reduce((t, u) => t + u.pop, 0);
-  Object.assign(grid, { w: meta.w, h: meta.h, ids, cells, cum });
+  const gid = new Uint16Array(nu + 1); // unit id → id of the place it is shown as (itself, or the city it is part of)
+  for (let i = 0; i <= nu; i++) gid[i] = i;
+  Object.assign(grid, { w: meta.w, h: meta.h, ids, cells, cum, gid });
+}
+
+// Districts are never shown below city level: a district that is part of a big city (Seo-gu in Incheon,
+// Meguro in Tokyo, Kings County in New York) is shown as that city, together with the city's other districts.
+// Runs once the grid and the city list are both loaded.
+const plainName = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\[.*?\]/g, '')
+  .replace(/^(kota|kabupaten|city of)\s+/, '').replace(/[-\s](si|gun|gu|shi|city|district|county|municipality)\s*$/, '')
+  .replace(/[^a-z]/g, '');
+
+const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = /[区區구]$/;
+
+function mergeCityDistricts() {
+  const groups = new Map();
+  for (const u of grid.units) {
+    if (!u.parent || !u.country || u.pop <= 0) continue; // only district-level choices
+    const lon = -180 + ((u.x0 + u.x1 + 1) / 2) * (360 / grid.w), lat = 90 - ((u.y0 + u.y1 + 1) / 2) * (180 / grid.h);
+    const kLat = 111.2, kLon = 111.2 * Math.cos((lat * Math.PI) / 180);
+    const mine = plainName(u.name);
+    let ward = WARD_NAME.test(u.name); // named as a part of a city: -gu, -ku, District
+    const near = [];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const c of cityBuckets.get((Math.floor(lon) + dx) * 1000 + Math.floor(lat) + dy) ?? []) {
+          const km = Math.hypot((c[1] - lon) * kLon, (c[2] - lat) * kLat);
+          if (km <= 45) near.push([c, km]);
+        }
+      }
+    }
+    // Is the district a city in its own right (Seongnam-si, Guarulhos)? Then it stays, and borrows the native name.
+    // A match that is itself a ward (大田区, 강서구) does not count: it marks the district as part of a city.
+    let city = null, own = null;
+    for (const [c, km] of near) {
+      if (km > 40 || c[3] < 0.3 * u.pop || plainName(c[0]) !== mine) continue;
+      if (WARD_NATIVE.test(c[4] ?? '')) ward = true;
+      else if (!ward && (!own || c[3] > own[3])) own = c;
+    }
+    if (ward) own = null;
+    for (const [c, km] of near) {
+      if (c[3] < 300000 || c[3] < u.pop || (city && c[3] <= city[3])) continue;
+      const reach = ward ? 6 + 9 * Math.sqrt(c[3] / 1e6) : 4 + 6 * Math.sqrt(c[3] / 1e6); // bigger cities reach further
+      if (km <= reach && plainName(c[0]) !== mine) city = c;
+    }
+    if (own) { u.native = own[4] ?? null; continue; }
+    if (!city) continue;
+    const key = `${u.country.iso}|${city[0]}|${city[1]}|${city[2]}`;
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { city, members: [] }));
+    g.members.push(u);
+  }
+  for (const { city, members } of groups.values()) {
+    const pop = members.reduce((t, m) => t + m.pop, 0);
+    const byParent = new Map();
+    for (const m of members) byParent.set(m.parent, (byParent.get(m.parent) ?? 0) + m.pop);
+    const cityPlain = plainName(city[0]);
+    const parent = [...byParent.keys()].find((k) => plainName(k) === cityPlain) // Delhi in Delhi, Tokyo in Tokyo
+      ?? [...byParent].sort((x, y) => y[1] - x[1])[0][0];
+    const place = {
+      id: members[0].id, gid: members[0].id, name: city[0], native: city[4] ?? null, parent, country: members[0].country,
+      ratio: members.reduce((t, m) => t + m.ratio * m.pop, 0) / pop, pop,
+      x0: Math.min(...members.map((m) => m.x0)), y0: Math.min(...members.map((m) => m.y0)),
+      x1: Math.max(...members.map((m) => m.x1)), y1: Math.max(...members.map((m) => m.y1)),
+      members,
+    };
+    for (const m of members) { m.place = place; grid.gid[m.id] = place.gid; }
+  }
+  return groups.size;
 }
 
 // Where in the country is this birth? Weighted by where people actually live.
@@ -145,7 +213,7 @@ function samplePlace(c) {
   return {
     lon: -180 + ((x + Math.random()) * 360) / grid.w,
     lat: 90 - ((y + Math.random()) * 180) / grid.h,
-    unit,
+    unit: unit.place ?? unit,
   };
 }
 
@@ -176,12 +244,15 @@ function nearestCity(lon, lat) {
         if (dl > 180) dl = 360 - dl;
         const km = Math.hypot(dl * kLon, (c[2] - lat) * kLat);
         const score = (km + 3) / c[3] ** 0.2;
-        if (km < 80 && score < bestScore) { bestScore = score; best = { name: c[0], km, lon: c[1], lat: c[2] }; }
+        if (km < 80 && score < bestScore) { bestScore = score; best = { name: c[0], km, lon: c[1], lat: c[2], native: c[4] ?? null }; }
       }
     }
   }
   return best;
 }
+
+// A city's name with its own script alongside, where that is not Latin: "Tokyo 東京", "Cairo القاهرة".
+const withNative = (name, native) => (native ? `${name} ${native}` : name);
 
 // Estimated share of all births that fall in this choice (country births split by population).
 const shareOf = (c, unit) => (c.births / total) * (unit ? unit.pop / c.gridPop : 1);
@@ -264,16 +335,17 @@ const visited = new Set();
 
 // Paint one choice's cells (with a brighter rim) straight from the id raster.
 function paintUnit(ctx, u, fill, edge) {
-  const { w: gw, h: gh, ids } = grid;
+  const { w: gw, h: gh, ids, gid } = grid;
   const w = u.x1 - u.x0 + 1, h = u.y1 - u.y0 + 1;
   const img = new ImageData(w, h);
+  const mine = (i) => gid[ids[i]] === u.gid;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (u.y0 + y) * gw + u.x0 + x;
-      if (ids[i] !== u.id) continue;
+      if (!mine(i)) continue;
       const rim = edge && (
-        ids[i - 1] !== u.id || ids[i + 1] !== u.id ||
-        (u.y0 + y > 0 && ids[i - gw] !== u.id) || (u.y0 + y < gh - 1 && ids[i + gw] !== u.id));
+        !mine(i - 1) || !mine(i + 1) ||
+        (u.y0 + y > 0 && !mine(i - gw)) || (u.y0 + y < gh - 1 && !mine(i + gw)));
       img.data.set(rim ? edge : fill, (y * w + x) * 4);
     }
   }
@@ -745,8 +817,8 @@ function addResult(f) {
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
-    title: unit?.name ?? c.name,
-    where: sub ? [unit.parent !== sub && unit.parent, c.name].filter(Boolean).join(' · ') : '',
+    title: unit?.name ? withNative(unit.name, unit.native) : c.name,
+    where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, c.name].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
   };
   res.tier = tierOf(res.wealth);
@@ -826,7 +898,7 @@ function showCard(res) {
   $('card-brief').textContent = [
     res.wealth != null && `${rough}${usd(res.wealth)}`,
     e.life != null && `${e.life.toFixed(0)} yrs life expectancy`,
-    res.city && (res.city.km < 8 ? `in ${res.city.name}` : `near ${res.city.name}`),
+    res.city && `${res.city.km < 8 ? 'in' : 'near'} ${withNative(res.city.name, res.city.native)}`,
   ].filter(Boolean).join(' · ');
   const dl = $('card-stats');
   dl.textContent = '';
@@ -842,7 +914,7 @@ function showCard(res) {
   const spot = $('card-spot');
   spot.textContent = '';
   if (city) {
-    const a = link(city.name, wikiSearchUrl(res), `${city.name} on Wikipedia`);
+    const a = link(withNative(city.name, city.native), wikiSearchUrl(res), `${city.name} on Wikipedia`);
     spot.append(city.km < 8 ? 'Landed in ' : `Landed ${Math.round(city.km)} km from `, a, ' · ');
     wikiUrl(res).then((url) => { a.href = url; });
   } else spot.append('Landed at ');
@@ -878,7 +950,7 @@ function pullButton(el, label, res, detail, name) {
   const k = document.createElement('small'); k.textContent = label;
   const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${name ?? res.title}`;
   t.title = [res.title, res.where.replace(' · ', ', ')].filter(Boolean).join(', ');
-  const d = document.createElement('em'); d.textContent = [!name && res.unit?.parent && res.unit.parent !== res.title && res.unit.parent, detail].filter(Boolean).join(' · ');
+  const d = document.createElement('em'); d.textContent = [!name && res.unit?.parent && plainName(res.unit.parent) !== plainName(res.unit.name) && res.unit.parent, detail].filter(Boolean).join(' · ');
   el.append(k, t, d);
   el.onclick = () => { if (!flight && !busy) focusResult(res); };
 }
@@ -1201,6 +1273,7 @@ async function boot() {
     loadGrid(),
     loadCities(),
   ]);
+  mergeCityDistricts();
   for (const c of countries) {
     if (c.units) for (const u of c.units) maxShare = Math.max(maxShare, shareOf(c, u));
     else maxShare = Math.max(maxShare, shareOf(c, null));
@@ -1248,4 +1321,4 @@ boot().catch((err) => {
 });
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { mergeCityDistricts, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
