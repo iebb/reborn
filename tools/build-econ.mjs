@@ -133,7 +133,8 @@ for (const [iso, e] of Object.entries(out)) {
   // Places the table leaves out. Two have published estimates: Monaco about $2.1 million a person (New World
   // Wealth, 2019) and Liechtenstein $758,637 an adult (CEOWORLD's ranking, citing UBS); their Ginis are guesses.
   // The rest get the wealth-to-income ratio and the Gini typical of countries at a similar income level.
-  const W_BY_HAND = { MC: [2100000, 75], LI: [758637, 75] };
+  // Monaco's Gini is set very high: ordinary residents live beside racing drivers, athletes and financiers.
+  const W_BY_HAND = { MC: [2100000, 90], LI: [758637, 75] };
   for (const [iso, [aw, wg]] of Object.entries(W_BY_HAND)) if (out[iso]) Object.assign(out[iso], { aw, wg, wEst: 1 });
   const known = Object.values(out).filter((e) => e.aw && e.wg && e.inc && !e.wEst).map((e) => ({ inc: e.inc, r: e.aw / e.inc, g: e.wg }));
   const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];

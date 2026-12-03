@@ -1001,13 +1001,14 @@ const pins = (() => {
     shader.uniforms.uSize = size;
     shader.vertexShader = `uniform float uSize;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed *= uSize;')}`;
   };
-  let cap = 4096, count = 0, mesh = null;
+  let cap = 4096, count = 0, mesh = null, shown = true;
   const refs = []; // per dart: a life's record, or the index of a simulated life
   const build = () => {
     const next = new THREE.InstancedMesh(geometry, material, cap);
     next.frustumCulled = false;
     next.count = count;
     if (mesh) { next.instanceMatrix.array.set(mesh.instanceMatrix.array); globe.remove(mesh); mesh.dispose(); }
+    next.visible = shown;
     globe.add(next);
     mesh = next;
   };
@@ -1017,6 +1018,7 @@ const pins = (() => {
     size, refs,
     get count() { return count; },
     get matrices() { return mesh.instanceMatrix.array; },
+    set visible(v) { shown = v; mesh.visible = v; },
     add(p, ref) { // p: the landing point as a unit vector in globe space
       if (count === cap) { cap *= 2; build(); }
       dir.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.55).sub(p).normalize(); // nose towards the centre, leaning a little
@@ -1257,6 +1259,7 @@ function addImpact(res, p, dart) {
   rings.push({ mesh: ring, t: 0, k: landed.length > 20 ? 0.6 : 1 }); // smaller still in a crowd
 }
 
+const DOTS_ONLY_ABOVE = 100000;
 const MAX_DARTS = 600; // full dart models kept; older ones turn into the simplified kind, so none ever disappears
 function keepDart(dart) {
   landed.push(dart);
@@ -2382,8 +2385,12 @@ function tick() {
   const darts = landed.length + pins.count;
   const packed = darts > 20 ? Math.sqrt(20 / darts) / Math.max(zf, 0.02) : 1;
   const crowd = Math.min(1, Math.max(0.3, packed));
+  // past 100,000 lives the darts are dropped from view and only the landing dots are drawn
+  const dotsOnly = darts > DOTS_ONLY_ABOVE;
+  pins.visible = !dotsOnly;
   for (const d of landed) {
     if (d === flight?.dart) continue;
+    d.visible = !dotsOnly;
     d.scale.setScalar(d.userData.size * zf * crowd);
   }
   pins.size.value = 0.42 * zf * Math.min(1, Math.max(0.07, packed));
