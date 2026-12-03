@@ -9,6 +9,9 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
   Kummu et al. district estimates), income, life expectancy and child survival. Its rarity tier is set by
   household spending per person. Countries with no reported figure use estimates (see `tools/build-econ.mjs`).
 
+The interface is available in ten languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch,
+Português, Русский); the strings live in `i18n.js`. It follows the browser's language and can be switched from the picker.
+
 ## Run locally
 
 ```bash

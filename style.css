@@ -5,7 +5,7 @@
   --amber: #ffb547;
   --coral: #ff5a4d;
   --panel: rgba(10, 14, 26, 0.72);
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, "Songti SC", "Noto Serif CJK SC", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 
@@ -76,6 +76,21 @@ html, body {
   text-decoration: none;
 }
 .gh:hover { color: var(--ink); }
+.lang {
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 10px 0 0 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  color: var(--dim);
+  font: 600 12px var(--sans);
+  cursor: pointer;
+  vertical-align: top;
+}
+.lang:hover { color: var(--ink); }
 .gh svg { width: 14px; height: 14px; }
 .gh-stars { padding-left: 7px; border-left: 1px solid var(--faint); color: var(--amber); font-variant-numeric: tabular-nums; }
 .gh-stars[hidden] { display: none; }
@@ -442,6 +457,7 @@ kbd {
   .brand p { display: none; }
   .brand { display: flex; align-items: center; gap: 10px; }
   .gh { margin-top: 0; padding: 3px 8px 3px 6px; font-size: 11px; }
+  .lang { margin: 0; padding: 3px 8px; font-size: 11px; max-width: 30vw; }
   .gh > span:first-of-type { display: none; }
   .gh-stars { padding-left: 0; border-left: 0; }
   .hint { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); font-size: 12px; max-width: 92vw; }

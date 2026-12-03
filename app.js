@@ -5,11 +5,23 @@ const topojson = window.topojson;
 const { year, total, countries } = window.BIRTH_DATA;
 
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => n.toLocaleString('en-US');
+// Interface language (see i18n.js): tr() looks up a string, trParts() does the same with DOM nodes as placeholders,
+// cName() gives a country's name in that language.
+const { t: tr, parts: trParts, country: cName, lang: LANG } = window.I18N;
+const NUM_LOCALE = { 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }[LANG] ?? LANG;
+const fmt = (n, digits) => n.toLocaleString(NUM_LOCALE, digits == null ? undefined : { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const compactFmt = new Intl.NumberFormat(NUM_LOCALE, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 });
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Phones and small tablets: lighter textures, and the globe sits higher to leave room for the card.
 const compact = () => innerWidth <= 760;
 const lowPower = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+
+window.I18N.applyStatic({ year, n: fmt(total) });
+{
+  const pick = $('lang');
+  for (const [code, label] of Object.entries(window.I18N.LANGS)) pick.add(new Option(label, code, false, code === LANG));
+  pick.addEventListener('change', () => window.I18N.setLang(pick.value));
+}
 
 // ───────────────────────── birth-weighted sampling ─────────────────────────
 
@@ -760,11 +772,11 @@ const ECON = window.ECON_DATA ?? {};
 // Rarity of a pull = how rich the country is (household spending per person, nominal US dollars),
 // ranked against every baby born that year: "how many newborns land somewhere richer than this?"
 const TIERS = [
-  { key: 'UR', stars: 5, name: 'Ultra rare', color: '#ff7ad9', richer: 0.01 },
-  { key: 'SSR', stars: 4, name: 'Super rare', color: '#ffc94a', richer: 0.05 },
-  { key: 'SR', stars: 3, name: 'Rare', color: '#b88cff', richer: 0.15 },
-  { key: 'R', stars: 2, name: 'Uncommon', color: '#5fb0ff', richer: 0.5 },
-  { key: 'N', stars: 1, name: 'Common', color: '#9aa3b2', richer: Infinity },
+  { key: 'UR', stars: 5, color: '#ff7ad9', richer: 0.01 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', richer: 0.05 },
+  { key: 'SR', stars: 3, color: '#b88cff', richer: 0.15 },
+  { key: 'R', stars: 2, color: '#5fb0ff', richer: 0.5 },
+  { key: 'N', stars: 1, color: '#9aa3b2', richer: Infinity },
 ];
 let worldWealth = 0; // birth-weighted average household spending per person
 const ratedCountries = [];
@@ -792,11 +804,8 @@ const tierOf = (wealth) => (wealth == null ? null : TIERS.find((t) => richerShar
 const starsOf = (tier) => (tier ? '★'.repeat(tier.stars) : '☆');
 
 const usd = (n) => {
-  if (n == null) return 'n/a';
-  if (n >= 1e12) return `$${(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)} trillion`;
-  if (n >= 1e9) return `$${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)} billion`;
-  if (n >= 1e6) return `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million`;
-  return `$${fmt(Math.round(n))}`;
+  if (n == null) return tr('na');
+  return n >= 1e6 ? `$${compactFmt.format(n)}` : `$${fmt(Math.round(n))}`; // "$1.2 billion", "$12億"
 };
 
 // ───────────────────────── results, card, stats panel ─────────────────────────
@@ -813,19 +822,19 @@ function flagImg(iso) {
 
 function paceOf(births) {
   const secs = (365 * 86400) / births;
-  if (secs < 1) return `${(1 / secs).toFixed(1)} babies a second`;
-  if (secs < 90) return `a baby every ${secs.toFixed(secs < 10 ? 1 : 0)} s`;
-  if (secs < 5400) return `a baby every ${Math.round(secs / 60)} min`;
-  if (secs < 172800) return `a baby every ${Math.round(secs / 3600)} h`;
-  return `a baby every ${Math.round(secs / 86400)} days`;
+  if (secs < 1) return tr('paceSec', { n: fmt(1 / secs, 1) });
+  if (secs < 90) return tr('paceS', { n: fmt(secs, secs < 10 ? 1 : 0) });
+  if (secs < 5400) return tr('paceMin', { n: Math.round(secs / 60) });
+  if (secs < 172800) return tr('paceH', { n: Math.round(secs / 3600) });
+  return tr('paceD', { n: Math.round(secs / 86400) });
 }
 
 const approx = (n) => {
-  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million`;
+  if (n >= 1e6) return compactFmt.format(n);
   const mag = 10 ** Math.max(Math.floor(Math.log10(Math.max(n, 1))) - 1, 0);
   return fmt(Math.round(n / mag) * mag);
 };
-const oneInText = (share) => { const x = 1 / share; return `1 in ${x < 100 ? x.toFixed(1) : fmt(Math.round(x))}`; };
+const oneInText = (share) => { const x = 1 / share; return tr('oneIn', { n: x < 100 ? fmt(x, 1) : fmt(Math.round(x)) }); };
 let maxShare = 0;
 const results = [];
 let shown = null; // the result currently on the card
@@ -838,9 +847,9 @@ function addResult(f) {
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
-    title: unit?.name ?? c.name,
+    title: unit?.name ?? cName(c),
     native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
-    where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, c.name].filter(Boolean).join(' · ') : '',
+    where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
   };
   res.tier = tierOf(res.wealth);
@@ -884,44 +893,47 @@ function showCard(res) {
   const c = res.country, unit = res.unit, e = c.econ;
   const card = $('card');
   card.dataset.tier = res.tier?.key ?? 'none';
-  $('card-kicker').textContent = `Life #${res.n} · you were born in`;
-  $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : 'unrated';
+  $('card-kicker').textContent = tr('kicker', { n: res.n });
+  $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : tr('unrated');
   $('card-tier').title = res.tier
-    ? `${res.tier.name}: ${(richerShare(res.wealth) * 100).toFixed(richerShare(res.wealth) < 0.1 ? 1 : 0)}% of babies are born in a country where households spend more than this`
-    : 'No spending figure for this place';
+    ? tr('tierTip', { tier: tr(`tier_${res.tier.key}`), pct: fmt(richerShare(res.wealth) * 100, richerShare(res.wealth) < 0.1 ? 1 : 0) })
+    : tr('tierNone');
   $('card-flag').replaceChildren(flagImg(c.iso));
   $('card-name').textContent = res.title;
   const subline = [res.native, res.where].filter(Boolean).join(' · ');
   $('card-sub').textContent = subline;
   $('card-sub').hidden = !subline;
   const pct = res.share * 100;
-  $('card-pct').textContent = pct >= 0.1 ? `${pct.toFixed(2)}%` : `${pct.toPrecision(2)}%`;
-  $('card-onein').textContent = oneInText(res.share);
+  const pctEl = document.createElement('b');
+  pctEl.textContent = pct >= 0.1 ? `${fmt(pct, 2)}%` : `${Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`;
+  $('card-odds-text').replaceChildren(...trParts('ofAll', { pct: pctEl }), ' · ', oneInText(res.share));
   $('odds-fill').style.width = `${Math.min(Math.sqrt(res.share / maxShare), 1) * 100}%`;
 
   const people = unit ? unit.pop : c.gridPop;
+  const na = tr('na'), country = cName(c);
   const rows = unit?.name
-    ? [['Births here (est.)', `≈ ${approx(c.births * unit.pop / c.gridPop)}`], ['People living here', `≈ ${approx(unit.pop)}`]]
-    : [[`Births in ${year}`, fmt(c.births)], ['Pace', paceOf(c.births)]];
+    ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.pop)}`]]
+    : [[tr('birthsIn', { year }), fmt(c.births)], [tr('pace'), paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
   const rough = local || c.econ.est ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [local ? 'Spending here' : 'Spending', res.wealth != null ? `${rough}${usd(res.wealth)}` : 'n/a'],
-    local ? [`${c.name} average`, `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)}`]
-      : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
-    [local ? 'GDP per person here' : 'GDP per person', e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : 'n/a'],
+    [tr(local ? 'spendHere' : 'spend'), res.wealth != null ? `${rough}${usd(res.wealth)}` : na],
+    local ? [tr('avgOf', { country }), `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)}`]
+      : [tr('income'), e.gni != null ? tr('perYear', { amount: usd(e.gni) }) : na],
+    [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
-  if (local) rows.push(['Income per person (est.)', e.gni != null ? `≈ ${usd(e.gni * res.ratio)} a year` : 'n/a']);
+  if (local) rows.push([tr('incomeEst'), e.gni != null ? `≈ ${tr('perYear', { amount: usd(e.gni * res.ratio) })}` : na]);
   rows.push(
-    ['Economy here (est.)', e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : 'n/a'],
-    ['Life expectancy', e.life != null ? `${e.life.toFixed(1)} years` : 'n/a'],
-    ['Reach age 5', e.u5 != null ? `${(100 - e.u5 / 10).toFixed(1)}%` : 'n/a'],
-    unit?.name ? [`All of ${c.name}`, `${fmt(c.births)} births`] : ['Rank by births', `#${c.rank} of ${countries.length}`],
+    [tr('economy'), e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : na],
+    [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
+    [tr('reach5'), e.u5 != null ? `${fmt(100 - e.u5 / 10, 1)}%` : na],
+    unit?.name ? [tr('allOf', { country }), tr('nBirths', { n: fmt(c.births) })]
+      : [tr('rankBirths'), tr('rankOf', { rank: c.rank, total: countries.length })],
   );
   $('card-brief').textContent = [
     res.wealth != null && `${rough}${usd(res.wealth)}`,
-    e.life != null && `${e.life.toFixed(0)} yrs life expectancy`,
-    res.city && `${res.city.km < 8 ? 'in' : 'near'} ${withNative(res.city.name, res.city.native)}`,
+    e.life != null && tr('briefLife', { n: e.life.toFixed(0) }),
+    res.city && tr(res.city.km < 8 ? 'inCity' : 'nearCity', { city: withNative(res.city.name, res.city.native) }),
   ].filter(Boolean).join(' · ');
   const dl = $('card-stats');
   dl.textContent = '';
@@ -937,11 +949,11 @@ function showCard(res) {
   const spot = $('card-spot');
   spot.textContent = '';
   if (city) {
-    const a = link(withNative(city.name, city.native), wikiSearchUrl(res), `${city.name} on Wikipedia`);
-    spot.append(city.km < 8 ? 'Landed in ' : `Landed ${Math.round(city.km)} km from `, a, ' · ');
+    const a = link(withNative(city.name, city.native), wikiSearchUrl(res), tr('wikiTitle', { city: city.name }));
+    spot.append(...trParts(city.km < 8 ? 'landedIn' : 'landedKm', { city: a, km: String(Math.round(city.km)) }), ' · ',
+      link(tr('map'), osm, tr('osmTitle', { coords })));
     wikiUrl(res).then((url) => { a.href = url; });
-  } else spot.append('Landed at ');
-  spot.append(link(city ? 'map' : coords, osm, `${coords} — open this spot on OpenStreetMap`));
+  } else spot.append(...trParts('landedAt', { coords: link(coords, osm, tr('osmTitle', { coords })) }));
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
 
@@ -981,7 +993,7 @@ function pullButton(el, label, res, detail, name) {
 
 function renderStats(latest) {
   $('tally').hidden = false;
-  $('tally-count').textContent = `${lives} ${lives === 1 ? 'life' : 'lives'}`;
+  $('tally-count').textContent = tr(lives === 1 ? 'life1' : 'lifeN', { n: lives });
   const row = $('tier-row');
   row.textContent = '';
   for (const t of TIERS) {
@@ -990,17 +1002,17 @@ function renderStats(latest) {
     chip.dataset.tier = t.key;
     chip.className = n ? 'on' : '';
     chip.textContent = `${t.key} ${n}`;
-    chip.title = `${t.name} (${starsOf(t)})`;
+    chip.title = `${tr(`tier_${t.key}`)} (${starsOf(t)})`;
     row.append(chip);
   }
   const rated = results.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   const rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
-  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
-  pullButton($('rare-pull'), 'Rarest country', rarest, rarest && oneInText(rarest.country.births / total), rarest?.country.name);
+  pullButton($('best-pull'), tr('bestLife'), best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
+  pullButton($('rare-pull'), tr('rarestCountry'), rarest, rarest && oneInText(rarest.country.births / total), rarest && cName(rarest.country));
   const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
   $('avg-line').textContent = rated.length
-    ? `Your average: ${usd(avg)} · all newborns: ${usd(worldWealth)}` : '';
+    ? tr('avgLine', { you: usd(avg), world: usd(worldWealth) }) : '';
 
   renderList(latest);
 }
@@ -1036,7 +1048,7 @@ function renderList(latest) {
     const li = document.createElement('li');
     if (k === latest?.country) li.className = 'fresh';
     const f = document.createElement('span'); f.append(flagImg(k.iso));
-    const nm = document.createElement('span'); nm.textContent = k.name;
+    const nm = document.createElement('span'); nm.textContent = cName(k);
     const b = document.createElement('b'); b.textContent = `×${n}`;
     li.append(f, nm, b);
     list.append(li);
@@ -1076,7 +1088,7 @@ function showGacha(pulls) {
     const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.append(flagImg(res.country.iso));
     const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
     const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = [res.native, res.where].filter(Boolean).join(' · '); // native name · province · country
-    const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = res.wealth != null ? usd(res.wealth) : 'n/a';
+    const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = usd(res.wealth);
     const face = document.createElement('div'); face.className = 'tile-face';
     face.append(stars, flag, name, sub, gdp);
     tile.append(face);
@@ -1095,7 +1107,7 @@ function showGacha(pulls) {
   const summary = $('gacha-summary');
   summary.textContent = '';
   if (best) {
-    summary.append('Best life: ', flagImg(best.country.iso),
+    summary.append(`${tr('bestLifeIs')} `, flagImg(best.country.iso),
       ` ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)}.  `);
   }
   summary.append(counts.join(' · '));
@@ -1124,7 +1136,7 @@ $('reset').addEventListener('click', reset);
 for (const b of document.querySelectorAll('#tally-tabs button')) b.addEventListener('click', () => { listMode = b.dataset.mode; renderList(); });
 $('card-more').addEventListener('click', () => {
   const open = $('card').classList.toggle('open');
-  $('card-more').textContent = open ? 'Less' : 'Details';
+  $('card-more').textContent = tr(open ? 'less' : 'details');
 });
 $('tally-count').addEventListener('click', () => $('tally').classList.toggle('open'));
 document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.target.closest('a')) ev.currentTarget.classList.toggle('open'); });
@@ -1336,9 +1348,6 @@ function tick() {
 // ───────────────────────── boot ─────────────────────────
 
 async function boot() {
-  $('year').textContent = year;
-  document.querySelectorAll('.yr').forEach((el) => (el.textContent = year));
-  $('total').textContent = fmt(total);
 
   const [atlas, map, bump, water] = await Promise.all([
     fetch('data/countries-50m.json', { cache: 'no-cache' }).then((r) => r.json()),
@@ -1394,7 +1403,7 @@ async function boot() {
 
 boot().catch((err) => {
   console.error(err);
-  $('loading').textContent = 'Could not load the globe — serve this folder over http: python3 -m http.server 4173';
+  $('loading').textContent = tr('loadError');
 });
 
 // Star count on the GitHub link (left blank if the API is unreachable or rate-limited).
