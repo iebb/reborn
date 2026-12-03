@@ -507,13 +507,19 @@ const LONE_CITY = {
 };
 
 // One birth: a city in play (by its share of births), then a spot in its area (by where people live).
-function drawBirth() {
+function pickItem() {
   const n = pool.items.length;
   if (!n) return null;
   const r = Math.random() * pool.total;
   let lo = 0, hi = n - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (pool.cum[mid] > r) hi = mid; else lo = mid + 1; }
-  const it = pool.items[lo];
+  return pool.items[lo];
+}
+function drawBirth() {
+  const it = pickItem();
+  return it ? birthFrom(it) : null;
+}
+function birthFrom(it) {
   if (!it.city) { // a country without a city list: its one settlement, if it has one
     const lone = LONE_CITY[it.iso];
     if (lone && !it.units) return { country: it, unit: null, lon: lone[1] + (Math.random() - 0.5) * 0.02, lat: lone[2] + (Math.random() - 0.5) * 0.02 };
@@ -1586,14 +1592,14 @@ function addResult(f, quiet) { // quiet: the caller refreshes the stats panel it
 
 // Lives simulated by "roll until": there can be hundreds of thousands, so they are kept as bare numbers (which
 // city, where exactly, which life number) and only turned into full records when one is shown.
-const simLives = { n: 0, cap: 0, pid: null, cidx: null, lon: null, lat: null, num: null, wz: null, cache: new Map(), rarest: -1 };
+const simLives = { n: 0, cap: 0, pid: null, cidx: null, lon: null, lat: null, num: null, wz: null, cache: new Map(), rarest: -1, old: null };
 function simPush(birth, lifeNo) {
   const S = simLives;
   if (S.n === S.cap) {
     const cap = Math.max(4096, S.cap * 2);
     const grow = (Type, old) => { const a = new Type(cap); if (old) a.set(old); return a; };
     S.pid = grow(Uint16Array, S.pid); S.cidx = grow(Uint16Array, S.cidx);
-    S.lon = grow(Float32Array, S.lon); S.lat = grow(Float32Array, S.lat); S.num = grow(Uint32Array, S.num); S.wz = grow(Float32Array, S.wz);
+    S.lon = grow(Float32Array, S.lon); S.lat = grow(Float32Array, S.lat); S.num = grow(Float64Array, S.num); S.wz = grow(Float32Array, S.wz);
     S.cap = cap;
   }
   const i = S.n++;
@@ -1602,6 +1608,24 @@ function simPush(birth, lifeNo) {
   S.lon[i] = birth.lon; S.lat[i] = birth.lat; S.num[i] = lifeNo; S.wz[i] = randNormal();
   if (S.rarest < 0 || birth.country.births < countries[S.cidx[S.rarest]].births) S.rarest = i;
   return i;
+}
+// Only the latest SIM_KEEP simulated lives are kept for the history: older ones make room (they stay counted, and
+// their landing dots stay on the globe).
+const SIM_KEEP = 20000;
+function simMakeRoom(k) {
+  const S = simLives, drop = S.n + k - SIM_KEEP;
+  if (drop <= 0) return;
+  if (S.rarest >= 0 && S.rarest < drop) { // remember the rarest country seen, even once its life is dropped
+    const r = simRecord(S.rarest);
+    if (!S.old || r.country.births < S.old.country.births) S.old = r;
+  }
+  for (const a of [S.pid, S.cidx, S.lon, S.lat, S.num, S.wz]) a.copyWithin(0, drop, S.n);
+  S.n -= drop;
+  S.cache.clear();
+  S.rarest = -1;
+  for (let i = 0; i < S.n; i++) if (S.rarest < 0 || countries[S.cidx[i]].births < countries[S.cidx[S.rarest]].births) S.rarest = i;
+  const refs = pins.refs; // darts of dropped lives stay in the globe but no longer open a card
+  for (let i = 0; i < refs.length; i++) if (typeof refs[i] === 'number') refs[i] = refs[i] >= drop ? refs[i] - drop : -1;
 }
 const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : countries[simLives.cidx[i]].wealth);
 const simFortune = (i) => fortuneOf(countries[simLives.cidx[i]], simLives.wz[i], simLives.pid[i] ? grid.places[simLives.pid[i]].ratio : 1) ?? -1;
@@ -1821,6 +1845,7 @@ function renderStats(latest) {
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   let rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
   if (simLives.rarest >= 0 && (!rarest || countries[simLives.cidx[simLives.rarest]].births < rarest.country.births)) rarest = simRecord(simLives.rarest);
+  if (simLives.old && (!rarest || simLives.old.country.births < rarest.country.births)) rarest = simLives.old;
   pullButton($('best-pull'), tr('bestLife'), best, best && `${starsOf(best.tier)} · ${usd(best.wage)}`);
   pullButton($('rare-pull'), tr('rarestCountry'), rarest, rarest && oneInText(rarest.country.births / total), rarest && cName(rarest.country));
   const avg = (rated.reduce((t, r) => t + r.wage, 0) + sim.sum) / (rated.length + sim.rated || 1);
@@ -1875,7 +1900,7 @@ function renderList(latest) {
       li.onkeydown = (ev) => { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); go(); } };
       list.append(li);
     }
-    const hidden = results.length + simLives.n - order.length;
+    const hidden = lives - order.length;
     if (hidden > 0) { // the list shows the first few hundred of the chosen order; the rest are counted
       const more = document.createElement('li');
       more.className = 'more';
@@ -1905,7 +1930,7 @@ function reset() {
   rings.length = 0;
   visited.clear(); vctx.clearRect(0, 0, OW, OH); tally.clear(); lives = 0;
   sim.tiers = {}; sim.sum = 0; sim.rated = 0;
-  simLives.n = 0; simLives.rarest = -1; simLives.cache.clear();
+  simLives.n = 0; simLives.rarest = -1; simLives.old = null; simLives.cache.clear();
   results.length = 0; shown = null;
   drawOverlay(null);
   $('card').hidden = true; $('tally').hidden = true;
@@ -2055,25 +2080,54 @@ function toast(text) {
 // With `place`, the roll goes on until a life lands in that very city.
 function rollUntilBetter(target, name, place = null) {
   if (busy || flight || drawing) return;
-  let better = 0, prev = 0;
+  const wageOf = (it) => (it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth);
+  const hit = (it) => (place ? it === (place.whole ? place.country : place) : wageOf(it) >= target);
+  // what a winning roll can be, and what the losing ones look like (by tier, country and wage)
+  const wins = [], winCum = [], missTier = {}, missCountry = new Map();
+  let good = 0, prev = 0, missWage = 0;
   pool.items.forEach((it, i) => {
-    const w = it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth;
-    if (place ? it === (place.whole ? place.country : place) : w >= target) better += pool.cum[i] - prev;
+    const wgt = pool.cum[i] - prev;
     prev = pool.cum[i];
+    if (hit(it)) { good += wgt; wins.push(it); winCum.push(good); return; }
+    const c = it.city ? it.country : it, w = wageOf(it);
+    const key = tierOf(w)?.key;
+    if (key) missTier[key] = (missTier[key] ?? 0) + wgt;
+    if (w != null) missWage += wgt * (w / c.pf);
+    missCountry.set(c, (missCountry.get(c) ?? 0) + wgt);
   });
-  if (!better) { toast(tr(place ? 'notInPlay' : 'nothingBetter')); return; }
+  if (!good) { toast(tr(place ? 'notInPlay' : 'nothingBetter')); return; }
   $('ranking').hidden = true;
   $('gacha').hidden = true;
-  let birth, tries = 0;
-  // Every simulated life is a life: it gets a number, a dart and landing dot on the globe and a place in the history, and
-  // counts in the tiers, the average and the per-country tally.
-  const first = simLives.n;
+  // How many rolls it takes is drawn from the geometric distribution (each roll wins with probability p), so a
+  // one-in-a-billion place does not need a billion rolls run. Only the last SIM_KEEP losing rolls are played out.
+  const p = good / pool.total, miss = pool.total - good;
+  const tries = p >= 1 ? 1 : 1 + Math.floor(Math.log(1 - Math.random()) / Math.log1p(-p));
+  const kept = Math.min(tries - 1, SIM_KEEP), skipped = tries - 1 - kept;
+  if (skipped > 0) { // the rolls not played out still count, shared out as the odds say they would fall
+    let left = skipped, big = null;
+    for (const t of TIERS) {
+      if (!missTier[t.key]) continue;
+      if (!big || missTier[t.key] > missTier[big]) big = t.key;
+      const n = Math.min(left, Math.round((skipped * missTier[t.key]) / miss));
+      sim.tiers[t.key] = (sim.tiers[t.key] ?? 0) + n;
+      left -= n;
+    }
+    if (big) sim.tiers[big] += left;
+    sim.sum += (skipped * missWage) / miss; sim.rated += skipped;
+    for (const [c, wgt] of missCountry) {
+      const n = Math.round((skipped * wgt) / miss);
+      if (n) tally.set(c, (tally.get(c) ?? 0) + n);
+    }
+    lives += skipped;
+  }
+  // The played-out lives each get a number, a dart and landing dot on the globe and a place in the history, and
+  // count in the tiers, the average and the per-country tally.
+  simMakeRoom(kept);
   const dotAt = new THREE.Vector3();
-  for (;;) { // ends: something in play qualifies
-    birth = drawBirth();
-    tries++;
-    const c = birth.country, w = c.wealth * (birth.unit?.ratio ?? 1);
-    if (place ? (place.whole ? c === place.country : birth.unit === place) : w >= target) break;
+  for (let k = 0; k < kept; k++) {
+    let it;
+    do { it = pickItem(); } while (hit(it));
+    const birth = birthFrom(it), c = birth.country, w = wageOf(it);
     const index = simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
@@ -2083,7 +2137,11 @@ function rollUntilBetter(target, name, place = null) {
     dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
     pins.add(dotAt, index); // and a dart
   }
-  throwDart(null, { birth, tries, beat: name, exact: !!place });
+  // the winning roll: one of the qualifying places, by its share of births
+  const r = Math.random() * good;
+  let lo = 0, hi = wins.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (winCum[mid] > r) hi = mid; else lo = mid + 1; }
+  throwDart(null, { birth: birthFrom(wins[lo]), tries, beat: name, exact: !!place });
 }
 
 const RANK_PAGE = 50;
@@ -2371,7 +2429,7 @@ function dartAt(x, y) {
     const dist = Math.hypot(((dartTip.x + 1) / 2) * innerWidth - x, ((1 - dartTip.y) / 2) * innerHeight - y);
     if (dist < bestD) { bestD = dist; hit = i; }
   }
-  if (hit >= 0) { const ref = pins.refs[hit]; best = typeof ref === 'number' ? simRecord(ref) : ref; }
+  if (hit >= 0) { const ref = pins.refs[hit]; best = typeof ref === 'number' ? (ref >= 0 ? simRecord(ref) : null) : ref; }
   return best;
 }
 
