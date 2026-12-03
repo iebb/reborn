@@ -392,31 +392,85 @@ kbd {
 .gacha-actions .primary { background: linear-gradient(135deg, var(--coral), #ff8a3d); border-color: transparent; color: #1a0b06; }
 .gacha-note { margin: 14px 0 0; font-size: 11px; color: rgba(244, 239, 230, 0.4); }
 
+.card-brief, .card-more { display: none; }
+
 @media (max-width: 760px) {
-  .gacha-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; }
-  .gacha-box { padding: 14px 10px; }
-  .tile-flag { font-size: 22px; }
-  .tile-name { font-size: 11px; }
-  .tile-sub, .tile-gdp { font-size: 9px; }
-  .tile-stars { font-size: 9px; letter-spacing: 0; }
-  .tier-row, .pull, .avg-line { display: none; }
-  .card { max-height: 46vh; }
-  .card-note { display: none; }
-  .brand { top: 16px; left: 16px; max-width: 60vw; }
-  .brand h1 { font-size: 30px; }
+  .brand { top: calc(12px + env(safe-area-inset-top)); left: 14px; max-width: 60vw; }
+  .brand h1 { font-size: 28px; }
   .brand p { display: none; }
-  .hint { top: auto; bottom: 150px; font-size: 12px; }
-  .tally { top: 14px; right: 14px; width: auto; padding: 8px 12px; }
-  .tally ol, .tally-head button { display: none; }
-  .tally-head { font-size: 14px; }
-  .card { left: 12px; right: 12px; top: 62px; bottom: auto; width: auto; padding: 14px 16px; }
-  .card-title { font-size: 22px; margin: 6px 0 10px; }
-  .card-title .flag { font-size: 28px; }
+  .hint { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); font-size: 12px; max-width: 92vw; }
+  .hint .wide { display: none; }
+
+  /* stats: a chip that opens into the full panel */
+  .tally { top: calc(10px + env(safe-area-inset-top)); right: 12px; width: auto; padding: 7px 12px; max-height: 70dvh; z-index: 3; }
+  .tally-head { font-size: 14px; gap: 14px; }
+  .tally-head span { cursor: pointer; }
+  .tally-head span::after { content: " ▾"; font-size: 10px; color: var(--dim); }
+  .tally > :not(.tally-head), .tally-head button { display: none; }
+  .tally.open { left: 12px; padding: 12px 14px; }
+  .tally.open > :not(.tally-head):not([hidden]) { display: revert; }
+  .tally.open .pull:not([hidden]) { display: grid; }
+  .tally.open .tier-row { display: flex; }
+  .tally.open .tally-head button { display: revert; }
+  .tally.open .tally-head span::after { content: " ▴"; }
+
+  /* result card: a short sheet above the buttons, expandable */
+  .card {
+    left: 10px; right: 10px; top: auto; width: auto;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    padding: 12px 14px;
+    max-height: 62dvh;
+    z-index: 2;
+  }
+  .card-title { font-size: 21px; margin: 5px 0 6px; gap: 9px; }
+  .card-title .flag { font-size: 26px; }
+  .card-sub { margin: -2px 0 8px; font-size: 13px; }
+  .odds-bar { display: none; }
+  .odds-text { margin-top: 0; font-size: 13px; }
+  .card-brief { display: block; margin-top: 4px; font-size: 13px; color: var(--ink); padding-right: 64px; }
+  .card-more {
+    all: unset;
+    display: block;
+    position: absolute;
+    right: 12px; bottom: 10px;
+    font: 600 12px var(--sans);
+    color: var(--amber);
+    padding: 6px 4px;
+    cursor: pointer;
+  }
+  .card:not(.open) .stats, .card:not(.open) .card-spot, .card:not(.open) .card-note { display: none; }
+  .card.open .card-brief { display: none; }
+  .card.open { padding-bottom: 34px; }
   .stats { gap: 8px 12px; margin-top: 10px; padding-top: 10px; }
-  .controls { right: 12px; bottom: 44px; }
-  .controls button { padding: 9px 13px; font-size: 13px; }
+  .stats dd { font-size: 13.5px; }
+  .card-spot { margin-top: 10px; padding-top: 9px; font-size: 13px; }
+
+  /* buttons in the corners, the dart between them */
+  .controls { left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); justify-content: space-between; flex-direction: row-reverse; }
+  .controls button { padding: 11px 16px; font-size: 14px; }
   kbd { display: none; }
-  .credit { left: 12px; right: 12px; bottom: 10px; font-size: 10px; }
+
+  .credit {
+    left: 0; right: 0; bottom: 0;
+    padding: 2px 10px calc(2px + env(safe-area-inset-bottom));
+    font-size: 9px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: center;
+  }
+  .credit.open { white-space: normal; background: rgba(5, 7, 15, 0.92); padding: 10px 12px; font-size: 11px; z-index: 4; text-align: left; }
+
+  .gacha { padding: 10px; }
+  .gacha-box { padding: 14px 12px; }
+  .gacha-box h2 { font-size: 22px; margin-bottom: 10px; }
+  .gacha-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .tile { aspect-ratio: 5 / 3; }
+  .tile-face { gap: 1px; padding: 5px 8px; }
+  .tile-flag { font-size: 20px; line-height: 1.15; }
+  .tile-name { font-size: 13px; line-height: 1.25; display: block; white-space: nowrap; }
+  .tile-sub, .tile-gdp { font-size: 10.5px; }
+  .tile-stars { font-size: 10px; }
+  .gacha-summary { font-size: 12.5px; margin: 10px 0; }
+  .gacha-note { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

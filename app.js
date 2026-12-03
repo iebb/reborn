@@ -7,6 +7,9 @@ const { year, total, countries } = window.BIRTH_DATA;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('en-US');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phones and small tablets: lighter textures, and the globe sits higher to leave room for the card.
+const compact = () => innerWidth <= 760;
+const lowPower = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 
 // ───────────────────────── birth-weighted sampling ─────────────────────────
 
@@ -243,7 +246,7 @@ globe.add(new THREE.Mesh(
 
 // ───────────────────────── borders + highlight overlay ─────────────────────────
 
-const OW = Math.min(4096, renderer.capabilities.maxTextureSize), OH = OW / 2;
+const OW = Math.min(lowPower ? 2048 : 4096, renderer.capabilities.maxTextureSize), OH = OW / 2;
 const overlayCanvas = document.createElement('canvas');
 overlayCanvas.width = OW; overlayCanvas.height = OH;
 const octx = overlayCanvas.getContext('2d');
@@ -504,8 +507,9 @@ const raycaster = new THREE.Raycaster();
 const unitSphere = new THREE.Sphere(new THREE.Vector3(), 1);
 const ndc = new THREE.Vector2();
 
+let viewShift = 0; // px the globe's centre is moved up from the middle of the screen
 function globeScreen() {
-  const cx = innerWidth / 2, cy = innerHeight / 2;
+  const cx = innerWidth / 2, cy = innerHeight / 2 - viewShift;
   const r = (Math.tan(Math.asin(1 / camDist)) / halfV) * (innerHeight / 2);
   return { cx, cy, r };
 }
@@ -817,6 +821,11 @@ function showCard(res) {
     ['Reach age 5', e.u5 != null ? `${(100 - e.u5 / 10).toFixed(1)}%` : 'n/a'],
     unit?.name ? [`All of ${c.name}`, `${fmt(c.births)} births`] : ['Rank by births', `#${c.rank} of ${countries.length}`],
   );
+  $('card-brief').textContent = [
+    res.wealth != null && `${local ? '≈ ' : ''}${usd(res.wealth)} per person`,
+    e.life != null && `${e.life.toFixed(0)} yrs life expectancy`,
+    res.city && (res.city.km < 8 ? `in ${res.city.name}` : `near ${res.city.name}`),
+  ].filter(Boolean).join(' · ');
   const dl = $('card-stats');
   dl.textContent = '';
   for (const [label, value] of rows) {
@@ -981,9 +990,15 @@ $('throw10').addEventListener('click', roll10);
 $('gacha-again').addEventListener('click', roll10);
 $('gacha-close').addEventListener('click', () => { $('gacha').hidden = true; });
 $('reset').addEventListener('click', reset);
+$('card-more').addEventListener('click', () => {
+  const open = $('card').classList.toggle('open');
+  $('card-more').textContent = open ? 'Less' : 'Details';
+});
+$('tally-count').addEventListener('click', () => $('tally').classList.toggle('open'));
+document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.target.closest('a')) ev.currentTarget.classList.toggle('open'); });
 addEventListener('keydown', (ev) => {
   if (ev.code === 'Escape') $('gacha').hidden = true;
-  if (ev.target.closest?.('button, a')) return; // let Space/Enter press the focused control
+  if (ev.target.closest?.('button, a, [role=button]')) return; // let Space/Enter press the focused control
   if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden) {
     ev.preventDefault();
     throwDart();
@@ -1089,9 +1104,11 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  viewShift = compact() && h > w ? Math.round(h * 0.11) : 0;
+  if (viewShift) camera.setViewOffset(w, h, 0, viewShift, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   const fit = Math.min(halfV, halfV * camera.aspect);
-  baseDist = 1 / (0.6 * fit);
+  baseDist = 1 / ((compact() ? 0.74 : 0.6) * fit);
   if (autoSpin || flight) camTarget = baseDist;
   else if (shown) camTarget = zoomDist(shown);
 }
@@ -1174,7 +1191,7 @@ async function boot() {
   const [atlas, map, bump, water] = await Promise.all([
     fetch('data/countries-50m.json', { cache: 'no-cache' }).then((r) => r.json()),
     // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), 4K otherwise
-    loadTex(renderer.capabilities.maxTextureSize >= 8192 && Math.max(innerWidth, innerHeight) >= 900
+    loadTex(renderer.capabilities.maxTextureSize >= 8192 && !lowPower && Math.max(innerWidth, innerHeight) >= 900
       ? 'textures/earth-day-8k.jpg' : 'textures/earth-blue-marble.jpg', true),
     loadTex('textures/earth-topology.png'),
     loadTex('textures/earth-water.png'),

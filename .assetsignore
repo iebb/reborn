@@ -9,3 +9,4 @@ wrangler.jsonc
 README.md
 data/source.wiki
 data/iso-codes.json
+.DS_Store

@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="description" content="Throw a dart at the globe and be born somewhere on Earth, with the odds real babies face.">
 <title>Reborn — where on Earth would you be born?</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -22,13 +24,15 @@
     <div class="odds-bar"><i id="odds-fill"></i></div>
     <div class="odds-text"><b id="card-pct"></b> of all births · <span id="card-onein"></span></div>
   </div>
+  <div class="card-brief" id="card-brief"></div>
+  <button class="card-more" id="card-more" type="button">Details</button>
   <dl class="stats" id="card-stats"></dl>
   <div class="card-spot" id="card-spot"></div>
   <div class="card-note">National figures: World Bank. Local GDP is scaled from district-level estimates (Kummu et al.); life expectancy and survival are national.</div>
 </section>
 
 <aside id="tally" class="tally" hidden>
-  <div class="tally-head"><span id="tally-count">0 lives</span><button id="reset" type="button">Reset</button></div>
+  <div class="tally-head"><span id="tally-count" role="button" tabindex="0">0 lives</span><button id="reset" type="button">Reset</button></div>
   <div class="tier-row" id="tier-row"></div>
   <button class="pull" id="best-pull" type="button" hidden></button>
   <button class="pull" id="rare-pull" type="button" hidden></button>
@@ -49,7 +53,7 @@
   </div>
 </div>
 
-<div id="hint" class="hint">Flick the dart at the globe — or tap where you aim · drag to turn, scroll to zoom</div>
+<div id="hint" class="hint"><span>Flick the dart at the globe — or tap where you aim</span><span class="wide"> · drag to turn, scroll to zoom</span></div>
 
 <div class="controls">
   <button id="throw" type="button" class="primary">Throw <kbd>Space</kbd></button>
