@@ -1386,6 +1386,13 @@ const TIERS = [
 ];
 // Walk every place a dart can land from richest to poorest, adding up its share of the world's births, and put
 // each tier's cut-off where its share of births is reached.
+// Share of all births that land somewhere with a lower median wage than `wage` (0 to 1).
+let beatWage = new Float64Array(0), beatBelow = new Float64Array(0);
+function beatShare(wage) {
+  let lo = 0, hi = beatWage.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (beatWage[mid] < wage) lo = mid + 1; else hi = mid; }
+  return lo >= beatWage.length ? 1 : beatBelow[lo];
+}
 function setTierCutoffs() {
   const items = [];
   const seen = new Set();
@@ -1397,12 +1404,22 @@ function setTierCutoffs() {
   for (const c of countries) if (!seen.has(c) && c.wealth != null) items.push([c.wealth, c.births]);
   items.sort((a, b) => b[0] - a[0]);
   const all = items.reduce((t, it) => t + it[1], 0), parts = TIERS.reduce((t, x) => t + x.odds, 0);
-  let acc = 0, k = 0, goal = TIERS[0].odds / parts;
+  let acc = 0, k = 0, goal = TIERS[0].odds / parts, acc2 = 0;
   for (const [wealth, births] of items) {
     acc += births / all;
     while (k < TIERS.length - 1 && acc >= goal) { TIERS[k].min = wealth; k++; goal += TIERS[k].odds / parts; }
   }
   TIERS[TIERS.length - 1].min = 0;
+  // the same walk, kept for "beat x%": for each wage level, the share of births landing somewhere that pays less
+  items.reverse();
+  beatWage = Float64Array.from(items, (it) => it[0]);
+  beatBelow = new Float64Array(items.length);
+  let below = 0;
+  for (let i = 0; i < items.length; i++) {
+    if (i && items[i][0] > items[i - 1][0]) below = acc2;
+    beatBelow[i] = below;
+    acc2 += items[i][1] / all;
+  }
   document.querySelector('.gacha-note').textContent = tr('gachaNote', {
     ur: usd(TIERS[0].min), ssr: usd(TIERS[1].min), sr: usd(TIERS[2].min), r: usd(TIERS[3].min),
   });
@@ -1623,7 +1640,7 @@ function showCard(res) {
   $('card-kicker').textContent = tr('kicker', { n: fmt(res.n) });
   $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : tr('unrated');
   $('card-tier').title = res.tier
-    ? tr('tierTip', { tier: tr(`tier_${res.tier.key}`), pct: fmt(richerShare(res.wealth) * 100, richerShare(res.wealth) < 0.1 ? 1 : 0) })
+    ? tr('tierTip', { tier: tr(`tier_${res.tier.key}`), pct: fmt((1 - beatShare(res.wealth)) * 100, 1 - beatShare(res.wealth) < 0.1 ? 1 : 0) })
     : tr('tierNone');
   $('card-flag').replaceChildren(flagImg(c.iso));
   $('card-name').textContent = res.title;
@@ -1633,9 +1650,16 @@ function showCard(res) {
   $('card-sub').hidden = !res.where;
   const pct = res.share * 100;
   const pctEl = document.createElement('b');
-  pctEl.textContent = pct >= 0.1 ? `${fmt(pct, 2)}%` : `${Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`;
-  $('card-odds-text').replaceChildren(...trParts('ofAll', { pct: pctEl }), ' · ', oneInText(res.share));
-  $('odds-fill').style.width = `${Math.min(Math.sqrt(res.share / maxShare), 1) * 100}%`;
+  const beat = res.wealth != null ? beatShare(res.wealth) * 100 : null; // % of all births landing somewhere that pays less
+  if (beat != null) {
+    pctEl.textContent = `${beat > 99.9 ? fmt(Math.min(beat, 99.99), 2) : fmt(beat, 1)}%`;
+    $('card-odds-text').replaceChildren(...trParts('beatPct', { pct: pctEl }), ' · ', oneInText(res.share));
+  } else {
+    pctEl.textContent = pct >= 0.1 ? `${fmt(pct, 2)}%` : `${Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`;
+    $('card-odds-text').replaceChildren(...trParts('ofAll', { pct: pctEl }), ' · ', oneInText(res.share));
+  }
+  $('card-odds-text').title = tr('ofAll', { pct: `${pct >= 0.1 ? fmt(pct, 2) : Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%` });
+  $('odds-fill').style.width = `${beat ?? Math.min(Math.sqrt(res.share / maxShare), 1) * 100}%`;
 
   const people = unit ? unit.pop : c.gridPop;
   const na = tr('na'), country = cName(c);
@@ -2564,4 +2588,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { beatShare, wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
