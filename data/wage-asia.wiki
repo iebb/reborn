@@ -1,0 +1,667 @@
+{{Short description|none}}
+This is the map and list of Asian countries by monthly average wage (annual divided by 12 months) gross and net income (after taxes) average wages for full-time employees in their local currency and in US Dollar. The chart below reflects the average (mean) wage as reported by various data providers. The salary distribution is right-skewed, therefore more than 50% of people earn less than the average gross salary. Thus, the median figures provided further below might be more representative than averages.
+
+==Maps==
+
+===Gross average monthly salary===
+The countries and territories have a '''gross average monthly salary''' of:
+
+{| class="wikitable"
+| {{legend|#50C878|Green}} || above $2,000
+|-
+| {{legend|#45B8DB|Blue}} || $1,000 to $1,999
+|-
+| {{legend|#F2AF14|Orange}} || $500 to $999
+|-
+| {{legend|#F65555|Red}} || below $500
+|}
+
+{{Image label begin|image=Asia laea location map.svg|width=700}}
+
+<!-- COUNTRIES AND TERRITORIES GEOGRAPHICALLY IN ASIA:-->
+{{Image label small|x=0.2|y=0.37|scale=900|text=[[Afghanistan|{{font color|white|#F65555|$242}}]]}}
+{{Image label small|x=0.128|y=0.265|scale=900|text=[[Armenia|{{font color|black|#F2AF14|''$775''}}]]}}
+{{Image label small|x=0.14|y=0.285|scale=900|text=[[Azerbaijan|{{font color|black|#F2AF14|''$640''}}]]}}
+{{Image label small|x=0.11|y=0.36|scale=900|text=[[Bahrain|{{font color|black|#45B8DB|$1,133}}]]}}
+{{Image label small|x=0.35|y=0.47|scale=900|text=[[Bangladesh|{{font color|white|#F65555|$243}}]]}}
+{{Image label small|x=0.35|y=0.43|scale=900|text=[[Bhutan|{{font color|white|#F65555|$467}}]]}}
+{{Image label small|x=0.52|y=0.58|scale=900|text=[[Brunei|{{font color|black|#45B8DB|$1,708}}]]}}
+{{Image label small|x=0.45|y=0.55|scale=900|text=[[Cambodia|{{font color|white|#F65555|$336}}]]}}
+{{Image label small|x=0.44|y=0.34|scale=900|text=[[China|{{font color|black|#45B8DB|$1,586<br /><br />(urban non-private)}}]]}}
+{{Image label small|x=0.44|y=0.42|scale=900|text=[[China|{{font color|black|#F2AF14|$877<br /><br />(urban private)}}]]}}
+{{Image label small|x=0.065|y=0.25|scale=900|text=[[Cyprus|{{font color|black|#50C878|''$3,353''}}]]}}
+{{Image label small|x=0.60|y=0.65|scale=900|text=[[East Timor|{{font color|white|#F65555|$175}}]]}}
+{{Image label small|x=0.128|y=0.245|scale=900|text=[[Georgia (country)|{{font color|black|#F2AF14|''$896''}}]]}}
+{{Image label small|x=0.52|y=0.47|scale=900|text=[[Hong Kong|{{font color|black|#50C878|$2,704}}]]}}
+{{Image label small|x=0.23|y=0.455|scale=900|text=[[India|{{font color|white|#F65555|$206 (urban males)}}]]}}
+{{Image label small|x=0.23|y=0.455|scale=900|text=[[India|{{font color|white|#F65555|$206 (urban males)}}]]}}
+{{Image label small|x=0.23|y=0.48|scale=900|text=[[India|{{font color|white|#F65555|$116 (rural males)}}]]}}
+{{Image label small|x=0.45|y=0.65|scale=900|text=[[Indonesia|{{font color|white|#F65555|$194}}]]}}
+{{Image label small|x=0.14|y=0.33|scale=900|text=[[Iran|{{font color|white|#F65555|$266}}]]}}
+{{Image label small|x=0.08|y=0.31|scale=900|text=[[Iraq|{{font color|black|#F2AF14|$568}}]]}}
+{{Image label small|x=0.04|y=0.27|scale=900|text=[[Israel|{{font color|black|#50C878|$4,958}}]]}}
+{{Image label small|x=0.61|y=0.31|scale=900|text=[[Japan|{{font color|black|#50C878|$3,176}}]]}}
+{{Image label small|x=0.05|y=0.29|scale=900|text=[[Jordan|{{font color|black|#F2AF14|$767}}]]}}
+{{Image label small|x=0.25|y=0.27|scale=900|text=[[Kazakhstan|{{font color|black|#45B8DB|''$1,006''}}]]}}
+{{Image label small|x=0.08|y=0.34|scale=900|text=[[Kuwait|{{font color|black|#50C878|$2,187}}]]}}
+{{Image label small|x=0.27|y=0.33|scale=900|text=[[Kyrgyzstan|{{font color|white|#F65555|$281}}]]}}
+{{Image label small|x=0.43|y=0.49|scale=900|text=[[Laos|{{font color|white|#F65555|$111}}]]}}
+{{Image label small|x=0.45|y=0.6|scale=900|text=[[Malaysia|{{font color|black|45B8DB |$1958}}]]}}
+{{Image label small|x=0.42|y=0.3|scale=900|text=[[Mongolia|{{font color|black|#F2AF14|$781}}]]}}
+{{Image label small|x=0.38|y=0.49|scale=900|text=[[Myanmar|{{font color|white|#F65555|$310}}]]}}
+{{Image label small|x=0.31|y=0.43|scale=900|text=[[Nepal|{{font color|white|#F65555|$240}}]]}}
+{{Image label small|x=0.12|y=0.43|scale=900|text=[[Oman|{{font color|black|#50C878|$2,377}}]]}}
+{{Image label small|x=0.22|y=0.4|scale=900|text=[[Pakistan|{{font color|white|#F65555|$158}}]]}}
+{{Image label small|x=0.56|y=0.5|scale=900|text=[[Philippines|{{font color|white|#F65555|$316}}]]}}
+{{Image label small|x=0.11|y=0.38|scale=900|text=[[Qatar|{{font color|black|#50C878|$3,411}}]]}}
+{{Image label small|x=0.35|y=0.20|scale=900|text=[[Russia|{{font color|black|#45B8DB|''$1,428''}}]]}}
+{{Image label small|x=0.05|y=0.37|scale=900|text=[[Saudi Arabia|{{font color|black|#45B8DB|$1,478}}]]}}
+{{Image label small|x=0.45|y=0.625|scale=900|text=[[Singapore|{{font color|black|#50C878|$5,010}}]]}}
+{{Image label small|x=0.56|y=0.34|scale=900|text=[[South Korea|{{font color|black|#50C878|$3,325}}]]}}
+{{Image label small|x=0.09|y=0.27|scale=900|text=[[Syria|{{font color|white|#F65555|$52}}]]}}
+{{Image label small|x=0.56|y=0.44|scale=900|text=[[Taiwan|{{font color|black|#50C878|$2,122}}]]}}
+{{Image label small|x=0.23|y=0.34|scale=900|text=[[Tajikistan|{{font color|white|#F65555|$192}}]]}}
+{{Image label small|x=0.42|y=0.52|scale=900|text=[[Thailand|{{font color|white|#F65555|$480}}]]}}
+{{Image label small|x=0.07|y=0.22|scale=900|text=[[Turkey|{{font color|black|#45B8DB|''$1,445''}}]]}}
+{{Image label small|x=0.19|y=0.32|scale=900|text=[[Turkmenistan|{{font color|black|#F2AF14|$881}}]]}}
+{{Image label small|x=0.12|y=0.40|scale=900|text=[[UAE|{{font color|black|#50C878|$3,470}}]]}}
+{{Image label small|x=0.2|y=0.29|scale=900|text=[[Uzbekistan|{{font color|white|#F65555|$471}}]]}}
+{{Image label small|x=0.47|y=0.52|scale=900|text=[[Vietnam|{{font color|white|#F65555|$355}}]]}}
+{{Image label small|x=0.05|y=0.43|scale=900|text=[[Yemen|{{font color|black|#F2AF14|$529}}]]}}
+
+{{Image label end}}
+
+===Net average monthly salary===
+The countries and territories have a '''net average monthly salary''' of:
+
+{| class="wikitable"
+| {{legend|#50C878|Green}} || above $2,000
+|-
+| {{legend|#45B8DB|Blue}} || $1,000 to $1,999
+|-
+| {{legend|#F2AF14|Orange}} || $500 to $999
+|-
+| {{legend|#F65555|Red}} || below $500
+|}
+
+{{Image label begin|image=Asia laea location map.svg|width=700}}
+
+<!-- COUNTRIES AND TERRITORIES GEOGRAPHICALLY IN ASIA:-->
+{{Image label small|x=0.2|y=0.37|scale=900|text=[[Afghanistan|{{font color|white|#F65555|$205}}]]}}
+{{Image label small|x=0.128|y=0.265|scale=900|text=[[Armenia|{{font color|black|#F2AF14|''$567''}}]]}}
+{{Image label small|x=0.14|y=0.285|scale=900|text=[[Azerbaijan|{{font color|black|#F2AF14|''$531''}}]]}}
+{{Image label small|x=0.11|y=0.36|scale=900|text=[[Bahrain|{{font color|black|#45B8DB|$1,081}}]]}}
+{{Image label small|x=0.35|y=0.47|scale=900|text=[[Bangladesh|{{font color|white|#F65555|$243}}]]}}
+{{Image label small|x=0.35|y=0.43|scale=900|text=[[Bhutan|{{font color|white|#F65555|$448}}]]}}
+{{Image label small|x=0.52|y=0.58|scale=900|text=[[Brunei|{{font color|black|#45B8DB|$1,708}}]]}}
+{{Image label small|x=0.45|y=0.55|scale=900|text=[[Cambodia|{{font color|white|#F65555|$336}}]]}}
+{{Image label small|x=0.44|y=0.34|scale=900|text=[[China|{{font color|black|#45B8DB|$1,119<br /><br />(urban non-private)}}]]}}
+{{Image label small|x=0.44|y=0.42|scale=900|text=[[China|{{font color|black|#F2AF14|$625<br /><br />(urban private)}}]]}}
+{{Image label small|x=0.065|y=0.25|scale=900|text=[[Cyprus|{{font color|black|#50C878|''$2,785''}}]]}}
+{{Image label small|x=0.60|y=0.65|scale=900|text=[[East Timor|{{font color|white|#F65555|$175}}]]}}
+{{Image label small|x=0.128|y=0.245|scale=900|text=[[Georgia (country)|{{font color|black|#F2AF14|''$716''}}]]}}
+{{Image label small|x=0.52|y=0.47|scale=900|text=[[Hong Kong|{{font color|black|#50C878|$2,515}}]]}}
+{{Image label small|x=0.23|y=0.455|scale=900|text=[[India|{{font color|white|#F65555|$181 (urban males)}}]]}}
+{{Image label small|x=0.23|y=0.48|scale=900|text=[[India|{{font color|white|#F65555|$102 (rural males)}}]]}}
+{{Image label small|x=0.45|y=0.65|scale=900|text=[[Indonesia|{{font color|white|#F65555|$179}}]]}}
+{{Image label small|x=0.14|y=0.33|scale=900|text=[[Iran|{{font color|white|#F65555|$266}}]]}}
+{{Image label small|x=0.08|y=0.31|scale=900|text=[[Iraq|{{font color|black|#F2AF14|$550}}]]}}
+{{Image label small|x=0.04|y=0.27|scale=900|text=[[Israel|{{font color|black|#50C878|$3,432}}]]}}
+{{Image label small|x=0.61|y=0.31|scale=900|text=[[Japan|{{font color|black|#50C878|$2,458}}]]}}
+{{Image label small|x=0.05|y=0.29|scale=900|text=[[Jordan|{{font color|black|#F2AF14|$709}}]]}}
+{{Image label small|x=0.25|y=0.27|scale=900|text=[[Kazakhstan|{{font color|black|#F2AF14|''$824''}}]]}}
+{{Image label small|x=0.08|y=0.34|scale=900|text=[[Kuwait|{{font color|black|#45B8DB|$1,961}}]]}}
+{{Image label small|x=0.27|y=0.33|scale=900|text=[[Kyrgyzstan|{{font color|white|#F65555|$253}}]]}}
+{{Image label small|x=0.43|y=0.49|scale=900|text=[[Laos|{{font color|white|#F65555|$108}}]]}}
+{{Image label small|x=0.45|y=0.6|scale=900|text=[[Malaysia|{{font color|black|#F2AF14|$613}}]]}}
+{{Image label small|x=0.42|y=0.3|scale=900|text=[[Mongolia|{{font color|black|#F2AF14|$680}}]]}}
+{{Image label small|x=0.38|y=0.49|scale=900|text=[[Myanmar|{{font color|white|#F65555|$290}}]]}}
+{{Image label small|x=0.31|y=0.43|scale=900|text=[[Nepal|{{font color|white|#F65555|$213}}]]}}
+{{Image label small|x=0.12|y=0.43|scale=900|text=[[Oman|{{font color|black|#50C878|$2,187}}]]}}
+{{Image label small|x=0.22|y=0.4|scale=900|text=[[Pakistan|{{font color|white|#F65555|$157}}]]}}
+{{Image label small|x=0.56|y=0.5|scale=900|text=[[Philippines|{{font color|white|#F65555|$300}}]]}}
+{{Image label small|x=0.11|y=0.38|scale=900|text=[[Qatar|{{font color|black|#50C878|$3,240}}]]}}
+{{Image label small|x=0.35|y=0.20|scale=900|text=[[Russia|{{font color|black|#45B8DB|''$1,243''}}]]}}
+{{Image label small|x=0.05|y=0.37|scale=900|text=[[Saudi Arabia|{{font color|black|#45B8DB|$1,333}}]]}}
+{{Image label small|x=0.45|y=0.625|scale=900|text=[[Singapore|{{font color|black|#50C878|$3,877}}]]}}
+{{Image label small|x=0.56|y=0.34|scale=900|text=[[South Korea|{{font color|black|#50C878|$2,776}}]]}}
+{{Image label small|x=0.09|y=0.27|scale=900|text=[[Syria|{{font color|white|#F65555|$44}}]]}}
+{{Image label small|x=0.56|y=0.44|scale=900|text=[[Taiwan|{{font color|black|#45B8DB|$1,909}}]]}}
+{{Image label small|x=0.23|y=0.34|scale=900|text=[[Tajikistan|{{font color|white|#F65555|$169}}]]}}
+{{Image label small|x=0.42|y=0.52|scale=900|text=[[Thailand|{{font color|white|#F65555|$454}}]]}}
+{{Image label small|x=0.07|y=0.22|scale=900|text=[[Turkey|{{font color|black|#45B8DB|''$1,033''}}]]}}
+{{Image label small|x=0.19|y=0.32|scale=900|text=[[Turkmenistan|{{font color|black|#F2AF14|$792}}]]}}
+{{Image label small|x=0.12|y=0.40|scale=900|text=[[UAE|{{font color|black|#50C878|$3,297}}]]}}
+{{Image label small|x=0.2|y=0.29|scale=900|text=[[Uzbekistan|{{font color|white|#F65555|$348}}]]}}
+{{Image label small|x=0.47|y=0.52|scale=900|text=[[Vietnam|{{font color|white|#F65555|$317}}]]}}
+{{Image label small|x=0.05|y=0.43|scale=900|text=[[Yemen|{{font color|white|#F65555|$375}}]]}}
+
+{{Image label end}}
+
+== Asian countries by monthly average wage ==
+''Country names displayed in [[Italic type|italics]] represent transcontinental states (part of both Europe and Asia).''
+
+{{static row numbers}}{{mw-datatable}}{{sticky header}}{{sort-under}}
+{| class="wikitable sortable static-row-numbers mw-datatable sticky-header-multi sort-under" style="font-size:85%;"
+|-
+! rowspan=3 style="width: 170px;" |Country
+! colspan=5 |Monthly average wage
+! rowspan="3" |[[Exchange rate|Exchange<br />rate]] to [[United States dollar|$]]
+! rowspan="3" |Date (quarter)
+|-
+! colspan=2 |[[Local currency]]
+! colspan=2 |[[United States dollar|US dollar]]
+![[International dollars|US dollar, PPP-converted]]<ref name="IMFWEO">{{cite web |date=2026 |title=PPP conversion factor, households and NPISHs Final consumption expenditure (LCU per international $) |url=https://data.worldbank.org/indicator/PA.NUS.PRVT.PP |access-date=3 July 2026 |website=worldbank.org |publisher=[[World Bank]]}}</ref>{{efn|Formula: Net amount in local currency / ([[Division (mathematics)|divided by]]) [[Purchasing power parity#Conversion|PPP conversion rate]]. The value is expressed in [[international dollars]] (Geary–Khamis dollar).}}
+|-
+! class="unsortable" style="max-width:2em" |Gross
+! class="unsortable" style="max-width:2em" |Net
+! data-sort-type="number" style="max-width:2em" |Gross
+! data-sort-type="number" style="max-width:2em" |Net
+! data-sort-type="number" style="max-width:2em" |Net
+|-
+| {{Flagicon|Islamic Emirate of Afghanistan}} '''[[Afghanistan]]'''
+| {{Currency|17800|AFN|linked=yes}}<ref>{{citation |title=Afghanistan Monthly Salary After Tax Calculator 2023 |url=https://www.icalculator.com/afghanistan/salary-calculator/monthly.html |website=www.icalculator.com |date=5 October 2023}}</ref>
+| {{Currency|15100|AFN|linked=yes}}<ref>{{citation |title=Cost of Living in Afghanistan |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Afghanistan |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 242
+| style="background:#bfe4ff" | 205
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|15100|AFG|year=2023|round=yes}}}}
+| 0.0136<ref>{{cite web | url=https://www.xe.com/currencyconverter/convert/?Amount=15071&From=AFN&To=USD| title=15,071 AFN to USD - Afghan Afghanis to US Dollars Exchange Rate|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Armenia}} '''''[[Armenia]]'''''
+| {{currency|313353|AMD|linked=yes}}<ref name="Ratings.am">{{cite web |title=Average monthly nominal wages, drams / 2026 |url=https://armstat.am/en/?nid=12&id=08001 |access-date=22 May 2024 |website=[[Statistical Committee of Armenia|ArmStat]]}}</ref>
+| {{currency|229215|AMD|linked=yes}}<ref>{{cite web |title=Աշխատավարձի Հաշվիչ |trans-title=Salary Calculator |url=https://b24.am/salary-income-tax-calculator |access-date=13 February 2024 |website=[[Business 24]] |language=hy}}</ref>
+| style="background:#bfe4ff" | {{formatnum:815}}
+| style="background:#bfe4ff" | {{formatnum:596}}
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|229215|ARM|year=2025|round=yes}}}}
+| 0.00260<ref>{{cite web | url=https://www.xe.com/currencyconverter/convert/?Amount=173108&From=AMD&To=USD | title=173,108 AMD to USD - Armenian Drams to US Dollars Exchange Rate|website=www.xe.com}}</ref>
+| 2026-04
+|-
+| {{Flagicon|Azerbaijan}} '''''[[Azerbaijan]]'''''
+| {{currency|1172|AZN|linked=yes}}<ref>{{Cite web |date=11 June 2026 |title=Ölkədə muzdla çalışan işçilərin sayı və əməkhaqqı barədə |trans-title=About the number and salaries of employees working in the country |url=https://www.stat.gov.az/news/index.php?lang=az&id=6745 |access-date=11 June 2026 |website=[[State Statistics Committee]] |language=az}}</ref>
+| {{currency|1010|AZN|linked=yes}}<ref>{{Cite web |title=Faydalı // Vergi kalkulyatoru // Muzdlu işçilər üçün |trans-title=Useful // Tax calculator // For salaried employees |url=https://www.taxes.gov.az/az/page/muzdlu-isciler-ucun |access-date=11 June 2026 |website=[[State Tax Service under the Ministry of the Economy (Azerbaijan)|State Tax Service]] |language=az}}</ref>
+| style="background:#bfe4ff" | 690
+| style="background:#bfe4ff" | 594
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|1010|AZE|year=2025|round=yes}}}}
+| 0.59<ref name="AZN to USD rate">{{cite web |url=https://www.xe.com/currencyconverter/convert/?Amount=1&From=AZN&To=USD |title=XE: Convert AZN/USD. Azerbaijan New Manat to US Dollar |website=Xe.com |access-date=2020-08-23}}</ref>
+| 2026-04
+|-
+| {{Flagicon|Bahrain}} '''[[Bahrain]]'''
+| {{Currency|426|BHD|linked=yes}}<ref name="BHSIO">{{cite web |title=Statistical Reports &#124; Social Insurance Organization |url=https://www.sio.gov.bh/en/statistics-reports}}</ref><ref>{{citation|title=Income tax calculator Bahrain|url=https://bh.talent.com/en/tax-calculator?salary=429.564&from=month&region=Bahrain|website=talent.com}}</ref><ref>914BHD for Bahrainis and 264BHD for Expats</ref>
+| {{Currency|406|BHD|linked=yes}}<ref>{{citation |title=Cost of Living in Bahrain |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Bahrain |website=www.number.com}}</ref>
+| style="background:#bfe4ff" | 1,133
+| style="background:#bfe4ff" | 1,081
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|406|BHR|year=2025|round=yes}}}}
+| 2.66<ref>{{citation|title=Bahraini Dinars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=424.376&From=BHD&To=USD|website=www.xe.com}}</ref>
+| 2025
+|-
+| {{Flagicon|Bangladesh}} '''[[Bangladesh]]'''
+| {{Currency|26867|BDT|linked=yes}}
+| {{Currency|26867|BDT|linked=yes}}<ref>{{citation |title=Cost of Living in Bangladesh |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Bangladesh |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 243
+| style="background:#bfe4ff" | 243
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|26867|BGD|year=2023|round=yes}}}}
+| 0.009
+| 2023-10
+|-
+| {{Flagicon|Bhutan}} '''[[Bhutan]]'''
+| {{Currency|38920|BTN|linked=yes}}<ref>{{citation|title=Bhutan Salary Calculator 2023/24|date=5 October 2023 |url=https://www.icalculator.com/bhutan.html}}</ref>
+| {{Currency|37250|BTN|linked=yes}}<ref>{{citation|title=Cost of Living in Bhutan|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Bhutan|website=www.number.com}}</ref>
+| style="background:#bfe4ff" | 467
+| style="background:#bfe4ff" | 448
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|37250|BTN|year=2023|round=yes}}}}
+| 0.012
+| 2023-10
+|-
+| {{Flagicon|Brunei}} '''[[Brunei]]'''
+| {{Currency|2316|BND|linked=yes}}<ref>{{citation |title=Brunei Darussalam Salary Calculator 2023/24 |url=https://www.icalculator.com/brunei-darussalam/salary-calculator/monthly.html |website=www.icalculator.com |date=5 October 2023}}</ref>
+| {{Currency|2316|BND|linked=yes}}<ref>{{citation |title=Cost of Living in Brunei |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Brunei |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 1,708
+| style="background:#bfe4ff" | 1,708
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|2316|BRN|year=2023|round=yes}}}}
+| 0.7376<ref>{{citation|title=Bruneian Dollars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=2316&From=BND&To=USD|website= www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Cambodia}} '''[[Cambodia]]'''
+| {{Currency|134451900|KHR|linked=yes}}
+| {{Currency|134451900|KHR|linked=yes}}
+| style="background:#bfe4ff" | 336
+| style="background:#bfe4ff" | 336<ref>{{citation|title=Cost of Living in Cambodia|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Cambodia|website=www.numbeo.com}}</ref>
+| style="background:#ffe9d9" | 976
+| 0.00025<ref>{{citation|title= 336 USD to KHR - Convert US Dollars to Cambodian Riels|url= https://www.xe.com/currencyconverter/convert/?Amount=336&From=USD&To=KHR|website=www.xe.com}}</ref>
+| 2025
+|-
+| {{Flagicon|China}} '''[[China]]'''
+| {{Currency|10787|CNY|linked=yes}} <small>(urban non-private sector)</small><br />{{Currency|5966|CNY|linked=yes}} <small>(urban private sector)</small><ref>{{Cite web |title=Average annual wage of urban employees in 2025|url=https://www.stats.gov.cn/sj/zxfb/202605/t20260515_1963707.html|website=www.stats.gov.cn}}</ref>
+| {{Currency|7614|CNY|linked=yes}} <small>(urban non-private sector)</small><br />{{Currency|4251|CNY|linked=yes}} <small>(urban private sector)</small><ref>{{citation|title= Income tax calculator|website=cn.talent.com|url=https://cn.talent.com/en/tax-calculator?salary=10787&from=month&region=Beijing}}</ref>
+| style="background:#bfe4ff" | 1,586 <small>(urban non-private sector)</small><br />877 <small>(urban private sector)</small>
+| style="background:#bfe4ff" | 1,119 <small>(urban non-private sector)</small><br />625 <small>(urban private sector)</small>
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|7614|CHN|year=2025|round=yes}}}} <small>(urban non-private sector)</small><br />{{formatnum:{{International dollars|4251|CHN|year=2025|round=yes}}}} <small>(urban private sector)</small>
+| 0.147<ref>{{citation |title=CNY to USD rate |url=https://www.xe.com/currencyconverter/convert/?Amount=10058&From=CNY&To=USD |website=www.xe.com}}</ref>
+|2025
+|-
+| {{Flagicon|Cyprus}} '''''[[Cyprus]]'''''
+| {{currency|2932|EUR|linked=yes}}<ref>{{cite web |title=Home - Monthly Earnings |url=https://www.cystat.gov.cy/el/default |website=cystat.gov.cy |publisher=[[List of national and international statistical services#Europe|Statistical Service of Cyprus (CYSTAT)]] |language=el}} → {{cite web |date=8 November 2024 |title=Labor Costs and Benefits // Latest News // Average Monthly Employee Benefits by Quarter - 2nd Quarter 2024 |url=https://www.cystat.gov.cy/el/SubthemeStatistics?id=42 |access-date=20 November 2024}}</ref><ref>{{cite web |title=Income Tax Calculator |url=https://taxapp.cy/income-tax-calculator/ |website=taxapp.cy}}</ref>
+| {{currency|2444|EUR|linked=yes}}<ref>{{cite web |title=Cyprus Income Tax - Net Salary Calculator |url=https://taxapp.cy/income-tax-calculator/ |access-date=20 November 2024 |website=taxapp.cy}}</ref>
+| style="background:#bfe4ff" | 3,353
+| style="background:#bfe4ff" | 2,795
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|2444|CYP|year=2024|round=yes}}}}
+| 1.14<ref>{{citation|title=Yearly average currency exchange rates|url=https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates|publisher=[[Internal Revenue Service]]}}</ref>
+| 2025 (Q4)
+|-
+| {{Flagicon|East Timor}} '''[[Timor-Leste|Timor Leste]]'''
+| {{Currency|175|USD|linked=yes}}
+| {{Currency|175|USD|linked=yes}}
+| style="background:#bfe4ff" | 175
+| style="background:#bfe4ff" | 175<ref>{{citation|title=wagecentre|url=https://wagecentre.com/salary/asia-and-oceania/east-timor|website=www.wagecentre.com}}</ref>
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|175|TLS|year=2023|round=yes}}}}
+| 1.0
+| 2023-10
+|-
+| {{Flagicon|Georgia}} '''[[Georgia (country)|''Georgia'']]'''
+| {{Currency|2364|GEL|linked=yes}}<ref>{{cite web |title=Wages - National Statistics Office of Georgia |url=https://www.geostat.ge/en/modules/categories/39/wages |website=Geostat.ge}}</ref>
+| {{Currency|1891|GEL|linked=yes}}<ref>{{cite web |url=https://taxsummaries.pwc.com/georgia/individual/taxes-on-personal-income |title=Individual - Taxes on personal income |website=pwc.com}}</ref>
+| style="background:#bfe4ff" | 896
+| style="background:#bfe4ff" | 716
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|1891|GEO|year=2025|round=yes}}}}
+| 0.379<ref name="GEL to USD">{{cite web |title=XE: (GEL/USD) Georgian Lari to US Dollar |url=https://www.xe.com/en/currencyconverter/convert/?Amount=1&From=GEL&To=USD |access-date=2022-04-20 |website=Xe.com}}</ref>
+| 2026 (Q1)
+|-
+| {{Flagicon|Hong Kong}} '''[[Hong Kong]]'''
+| {{Currency|21200|HKD|linked=yes}}<ref>https://www.censtatd.gov.hk/en/scode210.html</ref>
+| {{Currency|19716|HKD|linked=yes}}<ref>https://hk.talent.com/en/tax-calculator?salary=20500&from=month&region=Hong+Kong</ref>
+| style="background:#bfe4ff" | 2,704
+| style="background:#bfe4ff" | 2,515
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|21200|HKG|year=2025|round=yes}}}}
+| 0.128<ref>{{citation|title=Hong Kong Dollars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=20500&From=HKD&To=USD|website=www.xe.com}}</ref>
+| 2025-Q2
+|-
+| {{Flagicon|India}} '''[[India]]'''
+| {{Currency|17166|INR|linked=yes}} <small>(self employed urban males)</small><br />{{Currency|9661|INR|linked=yes}} <small>(self employed rural males)</small><ref>{{citation|title=Earn Rs 25,000 or Higher? Your Wage Ranks in the Top 10% in India |url=https://thewire.in/economy/india-inequality-report-wages-mgnregs|website=www.thewire.in}}</ref>
+| {{Currency|15106|INR|linked=yes}} <small>(self employed urban males)</small><br />{{Currency|8502|INR|linked=yes}} <small>(self employed rural males)</small><ref>{{citation|title=Income tax calculator India|url=https://in.talent.com/tax-calculator?salary=17000&from=month&region=India|website=www.talent.com}}</ref>
+| style="background:#bfe4ff" | 206 <small>(self employed urban males)</small><br />116 <small>(self employed rural males)</small>
+| style="background:#bfe4ff" | 181 <small>(self employed urban males)</small><br />102 <small>(self employed rural males)</small>
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|15106|IND|year=2022|round=yes}}}} <small>(self employed urban males)</small><br />{{formatnum:{{International dollars|8502|IND|year=2022|round=yes}}}} <small>(self employed rural males)</small>
+| 0.012
+| 2022
+|-
+| {{Flagicon|Indonesia}} '''[[Indonesia]]'''
+| {{Currency|3331012|IDR|linked=yes}}<ref>{{Cite web |last=Indonesia |first=Badan Pusat Statistik |title=Rata-Rata Upah/Gaji - Tabel Statistik |url=https://www.bps.go.id/id/statistics-table/2/MTUyMSMy/rata-rata-upah-gaji.html |access-date=2026-04-19 |website=www.bps.go.id |language=id}}</ref>
+| {{Currency|3060028|IDR|linked=yes}}<ref>{{Cite web |title=Kalkulator Pajak Penghasilan Rp. 3,331,012 2026 - Indonesia - Gaji Setelah Pajak |url=https://id.talent.com/tax-calculator/Indonesia-3331012 |access-date=2026-04-19 |website=Talent.com |language=id}}</ref>
+| style="background:#bfe4ff" | 194
+| style="background:#bfe4ff" | 179
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|3060028|IDN|year=2025|round=yes}}}}
+| 0.000058
+| 2025-08
+|-
+| {{Flagicon|Iran}} '''[[Iran]]'''
+| {{Currency|10458000|IRR|linked=yes}}
+| {{Currency|10458000|IRR|linked=yes}}
+| style="background:#bfe4ff" | 249
+| style="background:#bfe4ff" | 249<ref>{{citation|title=Cost of Living in Iran|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Iran|website=www.numbeo.com}}</ref>
+| style="background:#ffe9d9" | 1,253
+| 0.00002381<ref>{{citation|title=US Dollars to Iranian Rials|url= https://www.xe.com/currencyconverter/convert/?Amount=266&From=USD&To=IRR|website= www.xe.com}}</ref>
+| 2026-06
+|-
+| {{Flagicon|Iraq}} '''[[Iraq]]'''
+| {{Currency|741398|IQD|linked=yes}}<ref>{{citation |title=Individual - Taxes on personal income |url=https://taxsummaries.pwc.com/iraq/individual/taxes-on-personal-income |website=www.pwc.com}}</ref>
+| {{Currency|719453|IQD|linked=yes}}<ref>{{citation |title=Cost of Living in Iraq |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Iraq |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 568
+| style="background:#bfe4ff" | 550
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|719453|IRQ|year=2023|round=yes}}}}
+| 0.000764<ref>{{citation|title=Convert Iraqi Dinars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=741398&From=IQD&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Israel}} '''[[Israel]]'''
+| {{Currency|14344|ILS|linked=yes}}<ref>{{citation |title=Israel Central Bureau of Statistics |url=https://www.cbs.gov.il/he/pages/default.aspx |website=www.cbs.gov.il}}</ref>
+| {{Currency|11340|ILS|linked=yes}}<ref>{{citation |title=Income tax calculator Israel |url=https://il.talent.com/en/tax-calculator?salary=14344&from=month&region=Israel |website=www.talent.com}}</ref>
+| style="background:#bfe4ff" | 4,958
+| style="background:#bfe4ff" | 3,922
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|11340|ISR|year=2025|round=yes}}}}
+| 0.345<ref>{{citation|title=Israeli New Shekels to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=12783&From=ILS&To=USD|website=www.xe.com}}</ref>
+| 2026-02
+|-
+| {{Flagicon|Japan}} '''[[Japan]]'''
+| {{Currency|475253|JPY|linked=yes}}<ref name="OECD-Japan-wage-2025">{{cite web
+ |title=Japan: Taxing Wages 2026
+ |url=https://www.oecd.org/en/publications/taxing-wages-2026_3a5169ef-en/full-report/japan_2a0a001e.html
+ |website=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+}} The OECD gives annual average wage earnings of JPY 5,703,038 and an exchange rate of JPY 149.66 per US dollar for 2025. The monthly figure is calculated by dividing the annual figure by 12.</ref><ref name="OECD-average-worker-method">{{cite web
+ |title=Methodology and limitations
+ |url=https://www.oecd.org/en/publications/taxing-wages-2026_3a5169ef-en/full-report/methodology-and-limitations_f25b8cbc.html
+ |website=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+ |quote=Average worker (AW): An adult full-time worker in the industry sectors covered whose wage earnings represent the average for workers.
+}}</ref>
+| {{Currency|367846|JPY|linked=yes}}<ref name="OECD-Japan-net-2025">{{cite report
+ |title=Japan: Taxing Wages 2026
+ |url=https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/04/taxing-wages-2026-country-notes_491a0e97/japan_89b07874/e4b6c370-en.pdf
+ |publisher=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+ |quote=The take-home pay of an average single worker, after tax and benefits, was 77.4% of their gross wage.
+}} Net monthly wage calculated as JPY 475,253 × 77.4% = JPY 367,846.</ref>
+| style="background:#bfe4ff" |3,176
+| style="background:#bfe4ff" |2,458
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|367846|JPN|year=2025|round=yes}}}}
+|0.006682<ref name="OECD-Japan-wage-2025" />
+|2025
+|-
+| {{Flagicon|Jordan}} '''[[Jordan]]'''
+| {{Currency|544|JOD|linked=yes}}<ref>https://jordantimes.com/news/local/average-monthly-wage-reaches-jd544-2022-%E2%80%94-dos</ref>
+| {{Currency|503|JOD|linked=yes}}<ref>{{cite web |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Jordan|title=Cost of Living in Jordan|website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" |767
+| style="background:#bfe4ff" |709
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|503|JOR|year=2022|round=yes}}}}
+|1.41<ref>{{cite web|title=Jordanian Dinars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=442&From=JOD&To=USD|website=www.xe.com}}</ref>
+|2022
+|-
+| {{Flagicon|Kazakhstan}} '''''[[Kazakhstan]]'''''
+| {{currency|461486|KZT|linked=yes}}<ref>{{Cite web |title=Wages and working conditions |url=https://stat.gov.kz/en/industries/labor-and-income/stat-wags/ |access-date=11 June 2026 |website=[[Bureau of National Statistics of the Republic of Kazakhstan|Bureau of National Statistics]]}}</ref><ref>{{cite web |url= https://stat.gov.kz/ru/industries/labor-and-income/stat-wags/publications/479700/
+ |title=Численность и заработная плата работников в Республике Казахстан (IV квартал 2025г.)|date=4 May 2024|website=www.zakon.kz}}</ref>
+| {{currency|378472|KZT|linked=yes}}<ref>{{Cite web |script-title=kk:Жалақы калькуляторы |trans-title=Salary calculator |url=https://calk.kz/__kk/calculator/salary/ |access-date=11 June 2026 |website=Calk.kz |language=kk}}</ref><ref>{{Cite web |script-title=kk:Жалақы және салық онлайн калькуляторы |trans-title=Online Salary & Tax Calculator in Kazakhstan |url=https://kzcalc.com/kk/zhalaky-kalkulyator/ |access-date=19 October 2026 |website=KZCalc |language=kk}}</ref>
+| style="background:#bfe4ff" | 985 
+| style="background:#bfe4ff" | 807
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|378472|KAZ|year=2025|round=yes}}}}
+| 0.002134
+| 2026 (Q1)
+|-
+| {{Flagicon|Kuwait}} '''[[Kuwait]]'''
+| {{Currency|670|KWD|linked=yes}}<ref name="KW">https://timeskuwait.com/average-net-salaries-2025-kuwait-ranks-36th-worldwide-fourth-in-gulf/</ref><ref>Average wage is 1,576 dinars for locals and 340 dinars for expats</ref>
+| {{Currency|600|KWD|linked=yes}}<ref name="KW" />
+| style="background:#bfe4ff" | 2,187
+| style="background:#bfe4ff" | 1,961
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|600|KWT|year=2024|round=yes}}}}
+| 3.237<ref>{{citation|title=Kuwaiti Dinars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=940&From=KWD&To=USD|website=www.xe.com}}</ref>
+| 2024-06
+|-
+| {{Flagicon|Malaysia}} '''[[Malaysia]]'''
+| {{Currency|8000|MYR|linked=yes}}<ref>{{Cite web |title=Salaries and Wages Survey Report 2025 |url=https://www.dosm.gov.my/portal-main/release-content/salaries-and-wages-survey-report-|access-date=2026-09-21|website=Department of Statistics Malaysia}}</ref>
+| {{Currency|4046|MYR|linked=yes}}<ref>{{citation |title=Income tax calculator Malaysia |url=https://my.talent.com/en/tax-calculator |website=www.talent.com}}</ref>
+| style="background:#bfe4ff" | 1,958
+| style="background:#bfe4ff" |990
+| style="background:#ffe9d9" | 2,460
+| 0.2336<ref>{{citation|title=Convert Malaysian Ringgits to US Dollars|url=https://data.worldbank.org/indicator/PA.NUS.FCRF?locations=MY|website=}}</ref>
+| 2026
+|-
+| {{Flagicon|Kyrgyzstan}} '''[[Kyrgyzstan]]'''
+| {{Currency|29331|KGS|linked=yes}}<ref>{{citation |title=Average salary in Kyrgyzstan to reach almost 30,000 soms by 2025 |date=25 October 2022 |url=https://www.24.kg/english/249047_Average_salary_in_Kyrgyzstan_to_reach_almost_30000_soms_by_2025/}}</ref>
+| {{Currency|23823|KGS|linked=yes}}<ref>{{citation|title=Kyrgyzstan Annual Salary After Tax Calculator 2023|date=5 October 2023 |url=https://www.icalculator.info/kyrgyzstan/salary-calculator/monthly.html}}</ref>
+| style="background:#bfe4ff" | 335
+| style="background:#bfe4ff" | 272
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|23823|KGZ|year=2025|round=yes}}}}
+| 0.01143
+| 2025
+|-
+| {{Flagicon|Laos}} '''[[Laos]]'''
+| {{Currency|3000000|LAK|linked=yes}}<ref>{{citation |title=Individual - Taxes on personal income |url=https://taxsummaries.pwc.com/lao-pdr/individual/taxes-on-personal-income |website=www.pwc.com}}</ref>
+| {{Currency|2875000|LAK|linked=yes}}<ref>{{citation |title=The official salary in Laos in 2023 |url=https://wagecentre.com/salary/asia-and-oceania/laos |website=www.wagecentre.com}}</ref>
+| style="background:#bfe4ff" | 134
+| style="background:#bfe4ff" | 128
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|2875000|LAO|year=2025|round=yes}}}}
+| 0.00004458<ref>{{citation|title=Lao Kips to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=230000&From=LAK&To=USD|website=www.xe.com}}</ref>
+| 2026-06
+|-
+| {{Flagicon|Lebanon}} '''[[Lebanon]]'''
+| {{Currency|7100000|LBP|linked=yes}}<ref>{{citation |title=Income tax calculator Lebanon |url=https://lb.talent.com/en/tax-calculator?salary=7100000&from=month&region=Lebanon |website=www.talent.com}}</ref>
+| {{Currency|6200000|LBP|linked=yes}}
+| style="background:#bfe4ff" | 470
+| style="background:#bfe4ff" | 410<ref>{{citation|title=Cost of Living in Lebanon|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Lebanon|website=www.numbeo.com}}</ref>
+| style="background:#ffe9d9" | 1,010
+| 0.0000666<ref>{{citation|title= Lebanese Pounds to US Dollars|url= https://www.xe.com/currencyconverter/convert/?Amount=7100000&From=LBP&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Maldives}} '''[[Maldives]]'''
+| {{Currency|14192|MVR|linked=yes}}<ref>{{citation|title=Maldives Salary Calculator 2023/24|url=https://www.icalculator.com/maldives.html|website=www.icalculator.com|date=5 October 2023 }}</ref>
+| {{Currency|14192|MVR|linked=yes}}<ref>{{citation|title=Cost of Living in Maldives|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Maldives|website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 920
+| style="background:#bfe4ff" | 920
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|14192|MDV|year=2023|round=yes}}}}
+| 0.065<ref>{{citation |title=Maldivian Rufiyaa to US Dollars |url=https://www.xe.com/currencyconverter/convert/?Amount=14192&From=MVR&To=USD |website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Mongolia}} '''[[Mongolia]]'''
+| {{Currency|2672000|MNT|linked=yes}}<ref>{{citation |title=Average wages and salary in the fourth quarter 2024 |url=https://1212.mn/en/dissemination/93498254=website=www.1212.mn}}</ref>
+| {{Currency|2326000|MNT|linked=yes}}<ref>{{citation |title=Mongolia Tax Calculator 2023/24 |url=https://www.icalculator.info/mongolia/salary-calculator/monthly.html |website=www.icalculator.info |date=5 October 2023}}</ref>
+| style="background:#bfe4ff" | 781
+| style="background:#bfe4ff" | 680
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|2326000|MNG|year=2024|round=yes}}}}
+| 0.0002924
+| 2024
+|-
+| {{Flagicon|Myanmar}} '''[[Myanmar]]'''
+| {{Currency|350000|MMK|linked=yes}}
+| {{Currency|310000|MMK|linked=yes}}
+| style="background:#bfe4ff" | 310
+| style="background:#bfe4ff" | 290<ref>{{citation|title=Cost of Living in Myanmar|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Myanmar|website=www.numbeo.com}}</ref>
+| style="background:#ffe9d9" | 569
+| 0.0005<ref>{{citation|title= Burmese Kyats to US Dollars|url= https://www.xe.com/currencyconverter/convert/?Amount=650000&From=MMK&To=USD|website= www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Nepal}} '''[[Nepal]]'''
+| {{Currency|32000|NPR|linked=yes}}<ref>{{citation |title=स्यालरी इनकम ट्याक्स क्यालकुलेटर |url=https://www.onlinekhabar.com/salerytaxcalculator |website=www.onlinekhabar.com}}</ref>
+| {{Currency|28329|NPR|linked=yes}}<ref>{{citation |title=Cost of Living in Nepal |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Nepal |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 240
+| style="background:#bfe4ff" | 213
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|28329|NPL|year=2023|round=yes}}}}
+| 0.0075<ref>{{citation|title=Nepalese Rupees to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=32000&From=NPR&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|North Korea}} '''[[North Korea]]'''
+|{{Currency|10000|KPW|linked=yes}}<ref>{{citation |title=North Korea Salary Calculator 2023/24 |url=https://www.icalculator.com/north-korea.html |website=www.icalculator.com |date=5 October 2023}}</ref>
+| {{Currency|10000|KPW|linked=yes}}<ref>{{citation |title=What's in it for the working man? Why North Koreans show up for low-wage jobs |url=https://www.nknews.org/2022/02/whats-in-it-for-the-working-man-why-north-koreans-show-up-for-low-wage-jobs/ |website=www.nknews.org |date=16 February 2022}}</ref>
+| style="background:#bfe4ff" | 10
+| style="background:#bfe4ff" | 10
+| style="background:#ffe9d9" | 30
+| 0.001
+| 2023-10
+|-
+| {{Flagicon|Oman}} '''[[Oman]]'''
+| {{Currency|915|omr|linked=yes}}<ref>{{citation |title=Income tax calculator Oman |url=https://om.talent.com/en/tax-calculator?salary=915&from=month&region=Oman |website=www.talent.com}}</ref>
+| {{Currency|842|OMR|linked=yes}}<ref>{{citation |title=Cost of Living in Oman |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Oman |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 2,377
+| style="background:#bfe4ff" | 2,187
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|842|OMN|year=2023|round=yes}}}}
+| 2.6<ref>{{citation|title=Omani Rials to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=915&From=OMR&To=USD|website=wew.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Pakistan}} '''[[Pakistan]]'''
+| {{Currency|44300|PKR|linked=yes}}<ref>{{cite web |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Pakistan |title=Pakistan Average Monthly Wages |website=www.numbeo.com}}</ref>
+| {{Currency|44000|PKR|linked=yes}}<ref>{{citation |title=Rs44,300【Pakistan Salary Calculator】 Islamabad Capital Territory- Salary After Taxes |website=pk.talent.com |url=https://pk.talent.com/tax-calculator?salary=44300&from=month&region=Islamabad+Capital+Territory}}</ref>
+| style="background:#bfe4ff" | 158
+| style="background:#bfe4ff" | 157
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|44000|PAK|year=2023|round=yes}}}}
+| 0.00356
+| 2023
+|-
+| {{Flagicon|Philippines}} '''[[Philippines]]'''
+| {{Currency|21544|PHP|linked=yes}}<ref>{{citation|title=Income tax calculator Philippines|url=https://ph.talent.com/en/tax-calculator}}</ref><ref>{{Cite press release |last=Mapa |first=Dennis |author-link1=Dennis Mapa |title=Average Monthly Wage Rate of Time-Rated Workers on Full-Time Basis in the Philippines was at PhP 21,544 in 2024 |url=https://psa.gov.ph/content/average-monthly-wage-rate-time-rated-workers-full-time-basis-philippines-was-php-21544-2024 |access-date=November 25, 2025 |publisher=[[Philippine Statistics Authority]]}}</ref>
+| {{Currency|20559|PHP|linked=yes}}<ref>{{cite web |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Philippines |title=Cost of Living in Philippines|website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" |376
+| style="background:#bfe4ff" |358
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|20559|PHL|year=2024|round=yes}}}}
+| 0.017<ref>{{citation|title=Philippine Pesos to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=19344&From=PHP&To=USD|website=www.xe.com}}</ref>
+| 2024
+|-
+| {{Flagicon|Qatar}} '''[[Qatar]]'''
+| {{Currency|12416|QAR|linked=yes}}<ref>https://www.ceicdata.com/en/indicator/qatar/monthly-earnings</ref>
+| {{Currency|11795|QAR|linked=yes}}<ref>{{citation |title=Cost of Living in Qatar |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Qatar |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 3,411
+| style="background:#bfe4ff" | 3,240
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|11795|QAT|year=2024|round=yes}}}}
+| 0.274<ref>{{citation|title=Qatari Rials to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=16500&From=QAR&To=USD|website=www.xe.com}}</ref>
+| 2024
+|-
+| {{Flagicon|Russia}} '''''[[Russia]]'''''
+| {{Currency|112654|RUB|linked=yes}}<ref>{{cite web |title=Среднемесячная начисленная номинальная и реальная заработная плата работников организаций |url=https://rosstat.gov.ru/labor_market_employment_salaries |publisher= Federal State Statistics Service of the Russian Federation |website=rosstat.gov.ru |date=2024-06-20 |access-date=2025-06-20}}</ref>
+| {{Currency|98009|RUB|linked=yes}}<ref>{{cite web |url=https://ipipip.ru/kz/ |title=Калькулятор расчёта зарплаты |publisher=Ipipip.ru |access-date=2025-06-20}}</ref>
+| style="background:#bfe4ff" | 1,428
+| style="background:#bfe4ff" | 1,243
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|98009|RUS|year=2025|round=yes}}}}
+| 0.01268<ref>{{cite web|url=https://www.xe.com/currencyconverter/convert/?Amount=1&From=RUB&To=USD|title=XE: Convert RUB/USD. Russia RUB to US Dollar|website=Xe.com}}</ref>
+| 2026-03
+|-
+| {{Flagicon|Saudi Arabia}} '''[[Saudi Arabia]]'''
+| {{Currency|5544|SAR|linked=yes}}<ref>https://www.argaam.com/en/article/articledetail/id/1765152</ref><ref>10,159 SAR for locals and 4,376 SAR for expats</ref>
+| {{Currency|5000|SAR|linked=yes}}<ref>{{cite web |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Saudi+Arabia |title=Cost of Living in Saudi Arabia |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" |1,478
+| style="background:#bfe4ff" |1,333
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|5000|SAU|year=2024|round=yes}}}}
+| 0.267<ref>{{citation|title=Saudi Arabian Riyals to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=8500&From=SAR&To=USD|website=www.xe.com}}</ref>
+| 2024-06
+|-
+| {{Flagicon|Singapore}} '''[[Singapore]]'''
+| {{Currency|6593|SGD|linked=yes}}<ref>{{cite|title=Summary Table: Income|url=https://stats.mom.gov.sg/Pages/Income-Summary-Table.aspx|website=stats.mom.gov.sg}}</ref>
+| {{Currency|5119|SGD|linked=yes}}<ref>{{citation |title=Income Tax Calculator Singapore |url=https://sg.talent.com/tax-calculator?salary=6593&from=month&region=Singapore |website=sg.talent.com}}</ref>
+| style="background:#bfe4ff" | 5,106
+| style="background:#bfe4ff" | 3,965
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|4966|SGP|year=2025|round=yes}}}}
+| 0.78<ref>{{citation|title=Singapore Dollars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=8820&From=SGD&To=USD|website=www.xe.com}}</ref>
+| 2026 (Q1)
+|-
+| {{Flagicon|South Korea}} '''[[South Korea]]'''
+| {{Currency|4729150|KRW|linked=yes}}<ref name="OECD-Korea-2025">{{cite web
+ |title=Korea: Taxing Wages 2026
+ |url=https://www.oecd.org/en/publications/taxing-wages-2026_3a5169ef-en/full-report/korea_e7d7ab5a.html
+ |website=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+}} The OECD reports estimated annual earnings of KRW 56,749,797 for the average worker and an annual-average exchange rate of KRW 1,422.44 per US dollar in 2025. The monthly figure is calculated by dividing annual earnings by 12.</ref><ref name="OECD-average-worker">{{cite web
+ |title=Methodology and limitations
+ |url=https://www.oecd.org/en/publications/taxing-wages-2026_3a5169ef-en/full-report/methodology-and-limitations_f25b8cbc.html
+ |website=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+}} The OECD defines the average worker as an adult full-time worker in the industry sectors covered.</ref>
+| {{Currency|3948840|KRW|linked=yes}}<ref name="OECD-Korea-net-2025">{{cite report
+ |title=Korea: Taxing Wages 2026
+ |url=https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/04/taxing-wages-2026-country-notes_491a0e97/korea_3ee85311/2d807492-en.pdf
+ |publisher=Organisation for Economic Co-operation and Development
+ |date=22 April 2026
+ |access-date=2 August 2026
+}} The OECD reports take-home pay of 83.5% of gross earnings for an average single worker. The monthly net figure is calculated as KRW 4,729,150 × 83.5%.</ref>
+| style="background:#bfe4ff" | 3,325
+| style="background:#bfe4ff" | 2,776
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|3948840|KOR|year=2025|round=yes}}}}
+| 0.0007030<ref name="OECD-Korea-2025" />
+| 2025
+|-
+| {{Flagicon|Sri Lanka}} '''[[Sri Lanka]]'''
+| {{Currency|65100|LKR|linked=yes}}<ref>{{citation |title=Salary Calculator 2023 - Sri Lanka |url=https://salarycal.lk/ |website=www.salarycal.lk}}</ref>
+| {{Currency|59900|LKR|linked=yes}}<ref>{{citation |title=Cost of Living in Sri Lanka |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Sri+Lanka |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 199
+| style="background:#bfe4ff" | 182
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|59900|LKA|year=2023|round=yes}}}}
+| 0.003<ref>{{cite web|title=Sri Lankan Rupees to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=65100&From=LKR&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Syria}} '''[[Syria]]'''
+| {{Currency|680000|SYP|linked=yes}}<ref>{{citation |title=Tax rates in Syria |url=https://www.tradeclub.standardbank.com/portal/en/market-potential/syria/taxes |website=www.tradeclub.standardbank.com}}</ref>
+| {{Currency|572100|SYP|linked=yes}}<ref>{{citation |title=Cost of Living in Syria |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Syria |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 52
+| style="background:#bfe4ff" | 44
+| style="background:#ffe9d9" | 100
+| 0.000077<ref>{{cite web|title=Syrian Pounds to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=680000&From=SYP&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Taiwan}} '''[[Taiwan]]'''
+| {{Currency|67204|TWD|linked=yes}}<ref>{{Cite web |date=2026-02-11 |title=All Monthly Earnings of Full-Time Employees (Industry and Services) |url=https://www.dgbas.gov.tw/News_Content.aspx?n=3602&s=235863 |access-date=2026-10-30 |website=National Statistics, Republic of China (Taiwan) |language=zh}}</ref>
+| {{Currency|60310|TWD|linked=yes}}<ref>{{citation |title=Income tax calculator Taiwan |url=https://tw.talent.com/en/tax-calculator?salary=61,920&from=month&region=Taiwan |website=www.talent.com}}</ref>
+| style="background:#bfe4ff" |2,122
+| style="background:#bfe4ff" |1,909
+| style="background:#ffe9d9" |4,474
+| 0.031668<ref>{{citation|title=Taiwan New Dollars to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=45520&From=TWD&To=USD|website= www.xe.com}}</ref>
+| 2025
+|-
+| {{Flagicon|Tajikistan}} '''[[Tajikistan]]'''
+| {{Currency|2110|TJS|linked=yes}}<ref>{{citation |title=Individual - Taxes on personal income |url=https://taxsummaries.pwc.com/tajikistan/individual/taxes-on-personal-income |website=www.pwc.com |access-date=2023-11-09 |archive-date=2024-03-19 |archive-url=https://web.archive.org/web/20240319021759/https://taxsummaries.pwc.com/tajikistan/individual/taxes-on-personal-income }}</ref>
+| {{Currency|1858|TJS|linked=yes}}<ref>{{citation |title=Cost of Living in Tajikistan |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Tajikistan |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 192
+| style="background:#bfe4ff" | 169
+| style="background:#ffe9d9" | 688
+| 0.0911<ref>{{citation|title=Tajikistani Somoni to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=2110&From=TJS&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Thailand}} '''[[Thailand]]'''
+| {{Currency|15738|THB|linked=yes}}<ref>{{citation |title=Average wage classified by business type |url=https://app.bot.or.th/BTWS_STAT/statistics/BOTWEBSTAT.aspx?reportID=666&language=TH |website=www.bot.or.th}}</ref>
+| {{Currency|14864|THB|linked=yes}}<ref>{{citation |title=Income tax calculator Thailand |url=https://th.talent.com/en/tax-calculator?salary=15382&from=month&region=Thailand |website=www.talent.com}}</ref>
+| style="background:#bfe4ff" | 480
+| style="background:#bfe4ff" | 454
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|14864|THA|year=2024|round=yes}}}}
+| 0.031<ref name="Latest (2025-01-16): THB 1 = USD 0.031">{{cite web |url=https://www.xe.com/currencyconverter/convert/?Amount=1&From=THB&To=USD|title=XE: Convert THB/USD. Thailand Baht to US Dollar |website=Xe.com |access-date=2022-06-16}}</ref>
+| 2024 (Q4)
+|-
+| {{Flagicon|Turkey}} '''''[[Turkey]]'''''
+| {{Currency|47346|TRY|linked=yes}}<ref>{{cite web |url=https://www.oecd.org/en/publications/taxing-wages-2025_b3a95829-en.html |title=OECD Taxing Wages 2025 |website=Organisation for Economic Co-operation and Development|date=30 April 2025}}</ref>
+| {{Currency|33913|TRY|linked=yes}}<ref>{{cite web |url=https://www.oecd.org/en/publications/taxing-wages-2025_b3a95829-en.html |title=OECD Taxing Wages 2025 |website=Organisation for Economic Co-operation and Development |date=30 April 2025}}</ref>
+| style="background:#bfe4ff" | 1,445
+| style="background:#bfe4ff" | 1,033
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|33913|TUR|year=2024|round=yes}}}}
+| 0.026<ref name="Latest (2024-03-11): TRY 1 = USD 0.026">{{cite web |url=http://www.xe.com/currencyconverter/convert/?Amount=1&From=TRY&To=USD|title=XE: Convert TRY/USD. Turkey Lira to US Dollar |website=Xe.com |access-date=2022-06-16}}</ref>
+| 2024
+|-
+| {{Flagicon|Turkmenistan}} '''[[Turkmenistan]]'''
+| {{Currency|3080|TMT|linked=yes}}<ref>{{citation|title=Individual - Taxes on personal income|url=https://taxsummaries.pwc.com/turkmenistan/individual/taxes-on-personal-income|website=www.pwc.com|access-date=2023-11-09|archive-date=2023-11-17|archive-url=https://web.archive.org/web/20231117210939/https://taxsummaries.pwc.com/turkmenistan/individual/taxes-on-personal-income}}</ref>
+| {{Currency|2767|TMT|linked=yes}}<ref>{{citation|title=Cost of Living in Turkmenistan|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Turkmenistan|website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 881
+| style="background:#bfe4ff" | 792
+| style="background:#ffe9d9" | 1,586
+| 0.286<ref>{{citation |title=Turkmenistani Manats to US Dollars |url=https://www.xe.com/currencyconverter/convert/?Amount=3080&From=TMT&To=USD |website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|United Arab Emirates}} '''[[United Arab Emirates]]'''
+| {{Currency|12745|AED|linked=yes}}<ref>{{citation |title=UAE or Dubai Salary Calculator |url=https://uaesalary.com/ |website=www.uaesalary.com}}</ref>
+| {{Currency|12108|AED|linked=yes}}<ref>{{cite web |url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=United+Arab+Emirates |title=Cost of Living in UAE |website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 3,470
+| style="background:#bfe4ff" | 3,297
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|12108|ARE|year=2023|round=yes}}}}
+| 0.272<ref>{{cite web|title=Emirati Dirhams to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=12745&From=AED&To=USD|website=www.xe.com}}</ref>
+| 2023-04
+|-
+| {{Flagicon|Uzbekistan}} '''[[Uzbekistan]]'''
+| {{Currency|5800000|UZS|linked=yes}}
+| {{Currency|4280000|UZS|linked=yes}}
+| style="background:#bfe4ff" | 471
+| style="background:#bfe4ff" | 348<ref>{{citation|title=Cost of Living in Uzbekistan|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Uzbekistan|website=www.numbeo.com}}</ref>
+| style="background:#ffe9d9" | {{formatnum:{{International dollars|4280000|UZB|year=2023|round=yes}}}}
+| 0.00008<ref>{{citation|title= Uzbekistani Sums to US Dollars|url= https://www.xe.com/currencyconverter/convert/?Amount=5800000&From=UZS&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+| {{Flagicon|Vietnam}} '''[[Vietnam]]'''
+| {{Currency|9100000|VND|linked=yes}}<ref>https://vov.vn/xa-hoi/thu-nhap-binh-quan-nguoi-lao-dong-tang-91-dat-91-trieu-dongthang-post1338163.vov</ref>
+| {{Currency|8144500|VND|linked=yes}}<ref>{{Cite web |title=Công cụ tính lương Gross sang Net và ngược lại [Chuẩn 2026] |url=https://www.topcv.vn/tinh-luong-gross-net |access-date=2026-11-07 |website=TopCV |language=vi}}</ref>
+| style="background:#bfe4ff" | 355
+| style="background:#bfe4ff" | 317
+| style="background:#ffe9d9" | 1,254
+| 0.000039<ref>{{citation|title=Vietnamese Dongs to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=12526000&From=VND&To=USD|website=www.xe.com}}</ref>
+| 2026-11
+|-
+| {{Flagicon|Yemen}} '''[[Yemen]]'''
+| {{Currency|132500|YER|linked=yes}}<ref>{{citation|title=Yemen Salary Calculator 2023/24|url=https://www.icalculator.com/yemen.html|website=www.icalculator.com |date=5 October 2023 }}</ref>
+| {{Currency|93886|YER|linked=yes}}<ref>{{citation|title=Cost of Living in Yemen|url=https://www.numbeo.com/cost-of-living/country_result.jsp?country=Yemen|website=www.numbeo.com}}</ref>
+| style="background:#bfe4ff" | 529
+| style="background:#bfe4ff" | 375
+| style="background:#ffe9d9" | 245
+| 0.004<ref>{{citation|title=Yemeni Rials to US Dollars|url=https://www.xe.com/currencyconverter/convert/?Amount=132500&From=YER&To=USD|website=www.xe.com}}</ref>
+| 2023-10
+|-
+|}
+
+==See also==
+*[[List of countries by average wage]]
+*[[List of American countries by average wage]]
+*[[List of European countries by average wage]]
+
+== Notes ==
+{{notelist}}
+
+==References==
+{{reflist}}
+
+{{Asia topics}}
+
+[[Category:Wages and salaries| List]]
+[[Category:Lists of salaries|Asian countries by average wage]]

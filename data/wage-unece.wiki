@@ -1,0 +1,453 @@
+{{Short description|none}} <!-- "none" is preferred when the title is sufficiently descriptive; see [[WP:SDNONE]] -->
+The [[national average salary|average wage]] is a measure of total income divided by total number of employees employed. In this article, the average wage is adjusted for living expenses "[[purchasing power parity]]" (PPP). This is not to be confused with the [[disposable household and per capita income|average income]] which is a measure of total income including wage, investment benefit, and other capital gains divided by total number of people in the population including non-working residents. Average wages can differ from [[median income]]; for example, the [[Social Security Administration]] estimated that the 2023 average net wage in the United States was $63,932, while the 2023 median net wage was $43,222.<ref>{{Cite web | url=https://www.ssa.gov/OACT/COLA/central.html | title=Average wages, median wages, and wage dispersion }}</ref>
+
+==OECD statistics==
+The [[OECD]] (Organization for Economic Co-operation and Development) dataset contains data on average annual wages for full-time and full-year equivalent employees in the total economy. Average annual wages per full-time equivalent dependent employee are obtained by dividing the national-accounts-based total wage bill by the average number of employees in the total economy, which is then multiplied by the ratio of average usual weekly hours per full-time employee to average usually weekly hours for all employees.
+
+<big><big>'''*'''</big></big> ''Indicates'' "'''Economy of''' [country or territory]" ''links''.
+{{Static row numbers}}
+{| class="wikitable sortable static-row-numbers" style="text-align:right;"
+|+Development of average annual wages 2000–2025 <br> (Constant Prices USD PPP 2025)<ref name="OECDaaw">[https://stats.oecd.org/Index.aspx?QueryId=124081 "OECD.Stat: Average annual wages"]</ref>
+|- class="static-row-header" style="text-align:center;vertical-align:bottom;" 
+!Country
+!2025
+!2020
+!2010
+!2000
+|-
+| {{flagg|us*eft|LUX|pref=Economy of}}
+|98,530
+|90,997
+|86,178
+|77,473
+|-
+| {{flagg|us*eft|CHE|pref=Economy of}}
+|92,285
+|86,151	
+|83,217	
+|74,867
+|-
+| {{flagg|us*eft|USA|pref=Economy of|the=y}}
+|86,977
+|85,171
+|73,515
+|66,815	
+|- 
+| {{flagg|us*eft|NLD|pref=Economy of}}
+|80,136
+|81,772	
+|81,996
+|75,116
+|-
+| {{flagg|us*eft|BEL|pref=Economy of}}
+|80,009
+|75,471	
+|74,389	
+|71,615
+|-
+| {{flagg|us*eft|ISL|pref=Economy of}}
+|{{n/a}}
+|66,219
+|53,737
+|59,813
+|-
+| {{flagg|us*eft|AUT|pref=Economy of}}
+|78,301
+|75,824	
+|73,745
+|67,705
+|-  
+| {{flagg|us*eft|DNK|pref=Economy of}}
+|78,090
+|76,857
+|70,244
+|60,085
+|-
+| {{flagg|us*eft|DEU|pref=Economy of}}
+|76,285
+|74,807
+|65,869
+|64,046
+|-
+| {{flagg|us*eft|NOR|pref=Economy of}}
+|73,462
+|69,332
+|60,442
+|46,455
+|-  
+| {{flagg|us*eft|AUS|pref=Economy of}}
+|72,018
+|73,067
+|67,657
+|58,709
+|- 
+| {{flagg|us*eft|IRL|pref=Economy of|the=y}}
+|70,113
+|72,134	
+|68,116	
+|48,117
+|-
+| {{flagg|us*eft|CAN|pref=Economy of}}
+|67,901
+|68,086
+|61,127
+|54,216
+|-
+| {{flagg|us*eft|UK|pref=Economy of}}
+|66,299
+|65,541
+|64,482
+|55,158	
+|- 
+| {{flagg|us*eft|SVN|pref=Economy of}}
+|63,376
+|56,492
+|49,626
+|38,068
+|- 
+| {{flagg|us*eft|FIN|pref=Economy of}}
+|63,053
+|63,100
+|61,132
+|52,219
+|-  
+| {{flagg|us*eft|SWE|pref=Economy of}}
+|61,443
+|62,495
+|55,267
+|45,863		
+|- 
+| {{flagg|us*eft|KOR|pref=Economy of}}
+|61,259
+|59,419
+|49,550
+|40,011
+|-  
+| {{flagg|us*eft|NZL|pref=Economy of}}
+|60,896
+|59,357	
+|51,226
+|41,986
+|-
+| {{flagg|us*eft|FRA|pref=Economy of}}
+|60,483
+|58,327
+|57,667
+|50,339
+|-   
+| {{flagg|us*eft|LTU|pref=Economy of}}
+|58,112
+|50,123
+|31,213
+|18,828
+|-   
+| {{flagg|us*eft|ESP|pref=Economy of}}
+|57,779
+|55,380
+|58,022
+|53,409
+|-  
+| {{flagg|us*eft|ISR|pref=Economy of}}
+|57,426
+|54,274
+|49,118
+|52,106
+|-
+| {{flagg|us*eft|TUR|pref=Economy of}}
+|{{n/a}}
+|35,920		
+|25,544	
+|24,979
+|-   
+| {{flagg|us*eft|ITA|pref=Economy of}}
+|53,864
+|52,901		
+|57,790
+|55,459
+|- 
+| {{flagg|us*eft|JPN|pref=Economy of}}
+|50,183
+|51,294	
+|51,438	
+|51,891
+|-
+| {{flagg|us*eft|POL|pref=Economy of}}
+|49,074
+|42,179
+|32,758
+|27,946
+|-
+| {{flagg|us*eft|PRT|pref=Economy of}}
+|44,937
+|39,461
+|39,084	
+|38,604	
+|- 
+| {{flagg|us*eft|LAT|pref=Economy of}}
+|44,709
+|39,810
+|25,601	
+|15,300
+|-
+| {{flagg|us*eft|CRI|pref=Economy of}}
+|{{n/a}}
+|46,398		
+|31,315		
+|26,949
+|-
+| {{flagg|us*eft|CZE|pref=Economy of}}
+|43,607
+|42,330
+|33,932
+|24,204
+|-
+| {{flagg|us*eft|EST|pref=Economy of}}
+|41,019
+|40,390	
+|28,995	
+|16,870	
+|-
+| {{flagg|us*eft|CHL|pref=Economy of}}
+|{{n/a}}
+|39 081			
+|40 296
+|25 514
+|-
+| {{flagg|us*eft|HUN|pref=Economy of}}
+|39,145
+|32,961
+|27,273
+|20,304
+|-
+| {{flagg|us*eft|SVK|pref=Economy of}}
+|37,832
+|36,846	
+|30,353	
+|22,206
+|-
+| {{flagg|us*eft|GRC|pref=Economy of}}
+|32,412
+|32,517		
+|41,643	
+|32,710
+|-
+| {{flagg|us*eft|COL|pref=Economy of}}
+|{{n/a}}
+|35,659		
+|28,087		
+|{{n/a}}
+|-
+| {{flagg|us*eft|MEX|pref=Economy of}}
+|24,463
+|22,465			
+|21,523
+|23,912
+|}
+
+== UNECE statistics ==
+[[File:UNECE average monthly wage by country (2022).svg|thumb|World map of average monthly wage per UNECE statistics{{legend-col
+| thumb size = |{{Legend|#001a00|≥ $7,000}}|{{Legend|#003c00|$6,000–$7,000}}|{{Legend|#007f00|$5,000–$6,000}}|{{Legend|#00c400|$4,000–$5,000}}|{{Legend|#00f900|$3,000–$4,000}}|{{Legend|#d3ff00|$2,000–$3,000}}|{{Legend|#ffee00|$1,500–$2,000}}|{{Legend|#ffd215|$1,250–$1,500}}|{{Legend|#ffa83c|$1,000–$1,250}}|{{Legend|#ff852f|$750–$1,000}}|{{Legend|#ff5b00|$500–$750}}|{{Legend|#ff0000|$250–$500}}|{{Legend|#a70000|< $250}}|{{Legend|#b9b9b9|Data unavailable}}
+}}|alt=World map|300x300px]]
+The gross average monthly wage estimates for 2023 are computed by converting national currency figures from the [[United Nations Economic Commission for Europe]] (UNECE) Statistical Database, compiled from national and international (the CIS, [[Eurostat]], the OECD) official sources. Wages in U.S. dollars  are computed by the UNECE Secretariat using purchasing-power-parity dollars.
+
+Gross average monthly wages cover total wages and salaries in cash and in kind, before any tax deduction and before social security contributions. They include wages and salaries, remuneration for time not worked, bonuses and gratuities paid by the employer to the employee. Wages cover the total economy and are expressed per [[full-time equivalent]] employee.<ref>{{cite web|title=Gross Average Monthly Wages by Country and Year (2020)|url=http://w3.unece.org/PXWeb2015/pxweb/en/STAT/STAT__20-ME__3-MELF/60_en_MECCWagesY_r.px/?rxid=0806c85a-23f8-4249-a4d0-10980df459d1|website=UNECE|access-date=24 August 2016}}</ref>
+
+<big><big>'''*'''</big></big> ''Indicates'' "'''Economy of''' [country or territory]" ''links.''
+{| class="wikitable sortable static-row-numbers" style="text-align:center;"
+|+List of countries by gross average monthly wages<br>(USD, at current exchange rates)<ref name=":0" />
+|- class="static-row-header" style="text-align:center;"
+! Country
+! Gross Average<br>Monthly Wage<ref name=":0">{{Citation|title=Gross Average Monthly Wages by Country and Year|url=https://w3.unece.org/PXWeb2015/pxweb/en/STAT/STAT__20-ME__3-MELF/60_en_MECCWagesY_r.px/table/tableViewLayout1/?rxid=0806c85a-23f8-4249-a4d0-10980df459d1|website=UNECE.org}}</ref>
+!Year
+|-
+| {{flagg|us*eft|Switzerland|pref=Economy of}} || 9,166
+|2024
+|-
+| {{flagg|us*eft|Luxembourg|pref=Economy of}} || 7,536
+|2024
+|-
+|{{flagg|us*eft|Iceland|pref=Economy of}} || 7,132
+|2024
+|-
+| {{flagg|us*eft|United States|pref=Economy of|the=y}} || 6,911
+|2024
+|-
+| {{flagg|us*eft|Denmark|pref=Economy of}} || 6,361
+|2024
+|-
+| {{flagg|us*eft|Norway|pref=Economy of}} || 5,578
+|2024
+|-
+|{{flagg|us*eft|Belgium|pref=Economy of}} || 5,327
+|2024
+|-
+|{{flagg|us*eft|Netherlands|pref=Economy of}} || 5,251
+|2024
+|-
+| {{flagg|us*eft|Austria|pref=Economy of}} || 5,136
+|2024
+|-
+| {{flagg|us*eft|Canada|pref=Economy of}} || 5,057
+|2024
+|-
+| {{flagg|us*eft|Ireland|pref=Economy of}} || 5,012
+|2024
+|-
+| {{flagg|us*eft|United Kingdom|pref=Economy of}} || 4,772
+|2024
+|-
+|{{flagg|us*eft|Germany|pref=Economy of}} || 4,531
+|2024
+|-
+|{{flagg|us*eft|Finland|pref=Economy of}} || 4,419
+|2024
+|-
+| {{flagg|us*eft|Sweden|pref=Economy of}} || 4,177
+|2024
+|-
+| {{flagg|us*eft|France|pref=Economy of}} || 4,049
+|2024
+|-
+| {{flagg|us*eft|Israel|pref=Economy of}} || 3,637
+|2024
+|-
+|{{flagg|us*eft|Slovenia|pref=Economy of}} || 3,347
+|2024
+|-
+| {{flagg|us*eft|Italy|pref=Economy of}} || 2,988
+|2024
+|-
+| {{flagg|us*eft|Spain|pref=Economy of}} || 2,979
+|2024
+|-
+| {{flagg|us*eft|Andorra|pref=Economy of}} || 2,781
+|2024
+|-
+| {{flagg|us*eft|Cyprus|pref=Economy of}} || 2,690
+|2024
+|-
+|{{flagg|us*eft|Lithuania|pref=Economy of}} || 2,592
+|2024
+|-
+| {{flagg|us*eft|Estonia|pref=Economy of}} || 2,143
+|2024
+|-
+| {{flagg|us*eft|Malta|pref=Economy of}} || 2,117
+|2024
+|-
+| {{flagg|us*eft|Portugal|pref=Economy of}} || 2,089
+|2024
+|-
+|{{flagg|us*eft|Czechia|pref=Economy of}} || 2,044
+|2024
+|-
+|{{flagg|us*eft|Croatia|pref=Economy of}} || 1,970
+|2024
+|-
+| {{flagg|us*eft|Poland|pref=Economy of}} || 1,918
+|2024
+|-
+|{{flagg|us*eft|Romania|pref=Economy of}} || 1,850
+|2024
+|-
+| {{flagg|us*eft|Slovakia|pref=Economy of}} || 1,837
+|2024
+|-
+| {{flagg|us*eft|Latvia|pref=Economy of}} || 1,823
+|2024
+|-
+| {{flagg|us*eft|Greece|pref=Economy of}} || 1,665
+|2024
+|-
+|{{flagg|us*eft|Hungary|pref=Economy of}} || 1,545
+|2024
+|-
+|{{flagg|us*eft|Turkey|pref=Economy of}} || 1,362
+|2023
+|-
+|{{flagg|us*eft|Bulgaria|pref=Economy of}} || 1,285
+|2024
+|-
+| {{flagg|us*eft|Serbia|pref=Economy of}} || 1,251
+|2024
+|-
+|{{flagg|us*eft|Bosnia and Herzegovina|pref=Economy of}} || 1,183
+|2024
+|-
+| {{flagg|us*eft|Montenegro|pref=Economy of}} || 1,172
+|2024
+|-
+| {{flagg|us*eft|North Macedonia|pref=Economy of}} || 1,090
+|2024
+|-
+|{{flagg|us*eft|Russian Federation|pref=Economy of}} || 936
+|2013
+|-
+| {{flagg|us*eft|Kazakhstan|pref=Economy of}} || 865
+|2024
+|-
+| {{flagg|us*eft|Albania|pref=Economy of}} || 832
+|2024
+|-
+|{{flagg|us*eft|Moldova|pref=Economy of}} || 783
+|2024
+|-
+|{{flagg|us*eft|Georgia|pref=Economy of}} || 757
+|2024
+|-
+| {{flagg|us*eft|Armenia|pref=Economy of}} || 731
+|2024
+|-
+| {{flagg|us*eft|Belarus|pref=Economy of}} || 700
+|2024
+|-
+|{{flagg|us*eft|Azerbaijan|pref=Economy of}} || 549
+|2023
+|-
+|{{flagg|us*eft|Ukraine|pref=Economy of}} || 535
+|2024
+|-
+| {{flagg|us*eft|Kyrgyzstan|pref=Economy of}} || 491
+|2025
+|-
+|{{flagg|us*eft|Turkmenistan|pref=Economy of}} || 401
+|2017
+|-
+| {{flagg|us*eft|Uzbekistan|pref=Economy of}} || 348
+|2024
+|-
+| {{flagg|us*eft|Tajikistan|pref=Economy of}} || 214
+|2024
+|}
+
+==See also==
+*[[Disposable household and per capita income]]
+*[[List of American countries by monthly average wage|List of American countries by average wage]]
+*[[List of Asian countries by average wage]]
+*[[List of ASEAN countries and subdivisions by minimum wage]]
+*[[List of countries by GDP (nominal) per capita]]
+*[[List of countries by GDP (PPP) per capita]]
+*[[List of countries by GNI per capita growth]]
+*[[List of countries by labour productivity]]
+*[[List of countries by minimum wage]]
+*[[List of countries by wealth per adult]]
+*[[List of European countries by average wage]]
+*[[Personal income in the United States]]
+
+==References==
+{{reflist}}
+
+==External links==
+* [https://snippets.com/what-is-the-gdp-per-capita-for-every-country.htm GDP per capita by country]. Interactive GDP chart that allows filtering by various national groupings (such as [[ASEAN]], [[BRICS]], the [[European Union|EU]], [[NATO]] etc.).
+
+{{Global economic classifications}}
+{{Finance country lists}}
+{{GDP country lists}}
+
+{{DEFAULTSORT:Gdp (Ppp) Per Capita}}
+
+[[Category:Lists by economic indicators|Average Wage]]
+[[Category:Lists of countries by per capita values|Wage]]
+[[Category:Wages and salaries| List]]
+[[Category:Lists of salaries|Average wage]]
+[[Category:Macroeconomic indicators]]

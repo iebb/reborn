@@ -7,8 +7,8 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
   of the country's main cities (those over 100,000 people, 1,000 per country at most).
 - Each landing shows income, household spending and GDP per person (World Bank, nominal US$, scaled locally
   with Kummu et al. district estimates), life expectancy and child survival. Its rarity tier is set by the median
-  income per person (World Bank household surveys, converted to nominal dollars). Places with no survey use
-  estimates (see `tools/build-econ.mjs`).
+  gross wage of a job there (US metros: BLS; countries: UNECE and other official averages turned into medians;
+  the rest estimated, see `tools/build-econ.mjs`).
 
 The interface is available in ten languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch,
 Português, Русский); the strings live in `i18n.js`. It follows the browser's language and can be switched from the picker.
@@ -32,7 +32,7 @@ The app only needs the files in `data/`. To regenerate them:
 | Output | Script | Needs |
 | --- | --- | --- |
 | `data/births.js` | `node tools/build-data.mjs` | `data/source.wiki` (Wikipedia wikitext) |
-| `data/us-metro.json` | `python3 tools/build_us_metro.py CAINC1__ALL_AREAS.csv cities15000.txt` | BEA county personal income (CAINC1), GeoNames |
+| `data/us-metro.json` | `python3 tools/build_us_metro.py cities15000.txt list1_2023.xlsx cache.json` | BLS median wages by metro area, Census metro list, GeoNames |
 | `data/region-income.json` | `python3 tools/build_region_income.py` | `data/cn-income.wiki` (Wikipedia: Chinese provinces by disposable income) |
 | local ratios in `data/units.json` | `python3 tools/build_ratios.py cache/gdp01.npy` | the GDP grid; no caps |
 | `data/pip-median.json` | `python3 tools/build_pip.py pip.json` | World Bank Poverty and Inequality Platform |

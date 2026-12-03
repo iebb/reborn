@@ -285,18 +285,33 @@ function indexPlaceCells() {
 // United States: regional GDP is a poor guide to what people earn (it put oil-county Bakersfield near the top and
 // Boston barely above average), so US cities use measured metro-area income instead (data/us-metro.json).
 let usMetro = [];
+let wageBeta = 1;
+// Outside the countries with measured local wages, a city's wage is the national one scaled by its regional
+// output per head, using the relation measured on US metros instead of taking output at face value (oil, mining
+// and head-office districts have several times the output and nothing like several times the pay).
+function applyWageElasticity() {
+  for (const p of grid.places) {
+    if (!p || p.pop <= 0 || p.country.iso === 'US' || !(p.ratio > 0)) continue;
+    p.ratio **= wageBeta;
+  }
+}
 function applyUsMetro() {
   let us = grid.places.filter((p) => p && p.pop > 0 && p.country.iso === 'US');
   if (!us.length || !usMetro.length) return;
   const byKey = new Map(usMetro.map(([city, state, ratio]) => [`${city}|${state}`, ratio]));
   const anchors = [];
+  let fitXY = 0, fitXX = 0;
   for (const p of us) {
     const state = /Columbia/.test(p.parent ?? '') ? 'Washington, D.C.' : p.parent;
     const ratio = byKey.get(`${p.name}|${state}`);
     if (ratio == null) continue;
-    p.ratio = ratio; // as the BEA reports it
+    if (p.ratio > 0) { fitXY += Math.log(ratio) * Math.log(p.ratio) * p.pop; fitXX += Math.log(p.ratio) ** 2 * p.pop; }
+    p.ratio = ratio; // the measured median wage, as the BLS reports it
     anchors.push(p);
   }
+  // How far wages follow regional output, measured on these metros (where both are known): wage ratio =
+  // output ratio ^ wageBeta. It comes out near a half: an area with twice the output per head pays about 1.4x.
+  if (fitXX > 0) wageBeta = Math.min(Math.max(fitXY / fitXX, 0.2), 1);
   const anchored = new Set(anchors), absorbed = new Map();
   for (const p of us) {
     if (anchored.has(p)) continue;
@@ -308,6 +323,7 @@ function applyUsMetro() {
       if (km < best) { best = km; near = a; }
     }
     if (near) p.ratio = near.ratio;
+    else if (p.ratio > 0) p.ratio **= wageBeta; // no measured figure nearby: the output-based estimate, as elsewhere
     // it is simply part of that metropolis, state line or not: one place, not a row of identical ones
     if (near) absorbed.set(p, near);
   }
@@ -1325,7 +1341,7 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (median income per person, nominal US dollars),
+// Rarity of a pull = how rich the country is (median gross wage of a job, nominal US dollars a year),
 // with cut-offs placed so the tiers come up in the ratio 1 : 3 : 9 : 27 : 81 (see setTierCutoffs; the `min`
 // values here are only placeholders until the data has loaded).
 const TIERS = [
@@ -1365,7 +1381,7 @@ const ratedCountries = [];
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
-    c.wealth = c.econ.med ?? null;
+    c.wealth = c.econ.wage ?? null;
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -1562,11 +1578,12 @@ function showCard(res) {
     ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.shownPop ?? unit.pop)}`]]
     : [[tr('birthsIn', { year }), c.births < 1 ? fmt(c.births, 2) : fmt(c.births)], [tr('pace'), paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
-  const rough = local || c.econ.medEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
+  const rough = local || c.econ.wageEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [tr(rough ? 'medianIncomeEst' : 'medianIncome'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wealth)}` }) : na],
-    local ? [tr('avgOf', { country }), `${c.econ.medEst ? '≈ ' : ''}${usd(c.wealth)}`]
+    [tr(rough ? 'medianWageEst' : 'medianWage'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wealth)}` }) : na],
+    local ? [tr('avgOf', { country }), `${c.econ.wageEst ? '≈ ' : ''}${usd(c.wealth)}`]
       : [tr('spend'), e.hh != null ? `${c.econ.est ? '≈ ' : ''}${usd(e.hh)}` : na],
+    [tr(local || c.econ.medEst ? 'medianIncomeEst' : 'medianIncome'), e.med != null ? tr('perYear', { amount: `${local || c.econ.medEst ? '≈ ' : ''}${usd(e.med * res.ratio)}` }) : na],
     [tr(local || c.econ.incEst ? 'incomeEst' : 'income'), e.inc != null ? tr('perYear', { amount: `${local || c.econ.incEst ? '≈ ' : ''}${usd(e.inc * res.ratio)}` }) : na],
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
@@ -2335,8 +2352,9 @@ async function boot() {
     fetch('data/region-income.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
   ]);
   buildCityPlaces();
-  applyRegionIncome();
   applyUsMetro();
+  applyWageElasticity();
+  applyRegionIncome();
   normaliseRatios();
   buildRanking();
   setTierCutoffs();
@@ -2447,4 +2465,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
