@@ -672,7 +672,7 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (nominal GDP per person in US dollars),
+// Rarity of a pull = how rich the country is (household spending per person, nominal US dollars),
 // ranked against every baby born that year: "how many newborns land somewhere richer than this?"
 const TIERS = [
   { key: 'UR', stars: 5, name: 'Ultra rare', color: '#ff7ad9', richer: 0.01 },
@@ -681,12 +681,12 @@ const TIERS = [
   { key: 'R', stars: 2, name: 'Uncommon', color: '#5fb0ff', richer: 0.5 },
   { key: 'N', stars: 1, name: 'Common', color: '#9aa3b2', richer: Infinity },
 ];
-let worldWealth = 0; // birth-weighted average GDP per person
+let worldWealth = 0; // birth-weighted average household spending per person
 const ratedCountries = [];
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
-    c.wealth = c.econ.gdp ?? null;
+    c.wealth = c.econ.hh ?? null;
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -698,7 +698,7 @@ const ratedCountries = [];
   }
   worldWealth = sum / richer;
 }
-// Share of newborns whose country is richer than this GDP per person, and the tier that goes with it.
+// Share of newborns whose country spends more per person than this, and the tier that goes with it.
 function richerShare(wealth) {
   const c = ratedCountries.find((k) => k.wealth <= wealth);
   return c ? c.richerBefore : 1;
@@ -743,7 +743,7 @@ function addResult(f) {
   const res = {
     n: ++lives, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
     share: shareOf(c, unit),
-    ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average
+    ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
     title: unit?.name ?? c.name,
     where: sub ? [unit.parent !== sub && unit.parent, c.name].filter(Boolean).join(' · ') : '',
@@ -793,8 +793,8 @@ function showCard(res) {
   $('card-kicker').textContent = `Life #${res.n} · you were born in`;
   $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : 'unrated';
   $('card-tier').title = res.tier
-    ? `${res.tier.name}: ${(richerShare(res.wealth) * 100).toFixed(richerShare(res.wealth) < 0.1 ? 1 : 0)}% of babies are born in a richer country than this`
-    : 'No GDP figure for this place';
+    ? `${res.tier.name}: ${(richerShare(res.wealth) * 100).toFixed(richerShare(res.wealth) < 0.1 ? 1 : 0)}% of babies are born in a country where households spend more than this`
+    : 'No spending figure for this place';
   $('card-flag').textContent = flagOf(c.iso);
   $('card-name').textContent = res.title;
   $('card-sub').textContent = res.where;
@@ -809,10 +809,12 @@ function showCard(res) {
     ? [['Births here (est.)', `≈ ${approx(c.births * unit.pop / c.gridPop)}`], ['People living here', `≈ ${approx(unit.pop)}`]]
     : [[`Births in ${year}`, fmt(c.births)], ['Pace', paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
-  const unitOf = '';
+  const rough = local || c.econ.est ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [local ? 'GDP per person here' : 'GDP per person', res.wealth != null ? `${local ? '≈ ' : ''}${usd(res.wealth)}${unitOf}` : 'n/a'],
-    local ? [`${c.name} average`, `${usd(c.wealth)}${unitOf}`] : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
+    [local ? 'Household spending here' : 'Household spending', res.wealth != null ? `${rough}${usd(res.wealth)} a person` : 'n/a'],
+    local ? [`${c.name} average`, `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)} a person`]
+      : ['Income per person', e.gni != null ? `${usd(e.gni)} a year` : 'n/a'],
+    [local ? 'GDP per person here' : 'GDP per person', e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : 'n/a'],
   );
   if (local) rows.push(['Income per person (est.)', e.gni != null ? `≈ ${usd(e.gni * res.ratio)} a year` : 'n/a']);
   rows.push(
@@ -822,7 +824,7 @@ function showCard(res) {
     unit?.name ? [`All of ${c.name}`, `${fmt(c.births)} births`] : ['Rank by births', `#${c.rank} of ${countries.length}`],
   );
   $('card-brief').textContent = [
-    res.wealth != null && `${local ? '≈ ' : ''}${usd(res.wealth)} per person`,
+    res.wealth != null && `${rough}${usd(res.wealth)} spent per person`,
     e.life != null && `${e.life.toFixed(0)} yrs life expectancy`,
     res.city && (res.city.km < 8 ? `in ${res.city.name}` : `near ${res.city.name}`),
   ].filter(Boolean).join(' · ');
@@ -875,7 +877,8 @@ function pullButton(el, label, res, detail) {
   el.textContent = '';
   const k = document.createElement('small'); k.textContent = label;
   const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${res.title}`;
-  const d = document.createElement('em'); d.textContent = detail;
+  t.title = [res.title, res.where.replace(' · ', ', ')].filter(Boolean).join(', ');
+  const d = document.createElement('em'); d.textContent = [res.unit?.parent && res.unit.parent !== res.title && res.unit.parent, detail].filter(Boolean).join(' · ');
   el.append(k, t, d);
   el.onclick = () => { if (!flight && !busy) focusResult(res); };
 }
@@ -897,11 +900,11 @@ function renderStats(latest) {
   const rated = results.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   const rarest = results.reduce((b, r) => (!b || r.share < b.share ? r : b), null);
-  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)} per person`);
+  pullButton($('best-pull'), 'Best life', best, best && `${starsOf(best.tier)} · ${usd(best.wealth)} spent per person`);
   pullButton($('rare-pull'), 'Rarest spot', rarest, rarest && oneInText(rarest.share));
   const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
   $('avg-line').textContent = rated.length
-    ? `Your average: ${usd(avg)} per person · all newborns: ${usd(worldWealth)}` : '';
+    ? `Your average household spending: ${usd(avg)} per person · all newborns: ${usd(worldWealth)}` : '';
 
   const list = $('tally-list');
   list.textContent = '';
@@ -948,7 +951,7 @@ function showGacha(pulls) {
     const stars = document.createElement('div'); stars.className = 'tile-stars'; stars.textContent = starsOf(res.tier);
     const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.textContent = flagOf(res.country.iso);
     const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
-    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = res.title === res.country.name ? '' : res.country.name;
+    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = res.where; // province · country for a district, country for a province
     const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = res.wealth != null ? usd(res.wealth) : 'n/a';
     const face = document.createElement('div'); face.className = 'tile-face';
     face.append(stars, flag, name, sub, gdp);
@@ -966,7 +969,7 @@ function showGacha(pulls) {
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   const counts = TIERS.map((t) => [t.key, pulls.filter((r) => r.tier === t).length]).filter(([, n]) => n).map(([k, n]) => `${n}× ${k}`);
   $('gacha-summary').textContent = best
-    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.title === best.country.name ? '' : `, ${best.country.name}`} — ${usd(best.wealth)} per person.  ${counts.join(' · ')}`
+    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)} household spending per person.  ${counts.join(' · ')}`
     : counts.join(' · ');
   $('gacha').hidden = false;
 }
