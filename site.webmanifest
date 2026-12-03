@@ -1,0 +1,13 @@
+{
+  "name": "Reborn",
+  "short_name": "Reborn",
+  "description": "Throw a dart at the globe and be born somewhere on Earth, with the odds real babies face.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05070f",
+  "theme_color": "#05070f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
