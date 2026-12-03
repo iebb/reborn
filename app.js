@@ -313,8 +313,8 @@ function applyUsMetro() {
       if (km < best) { best = km; near = a; }
     }
     p.ratio = near ? near.ratio : Math.min(Math.max(p.ratio, 0.75), 1.1);
-    // in the same state it is simply part of that metropolis: one place, not a row of identical ones
-    if (near && near.parent === p.parent) absorbed.set(p, near);
+    // it is simply part of that metropolis, state line or not: one place, not a row of identical ones
+    if (near) absorbed.set(p, near);
   }
   if (absorbed.size) {
     const to = new Uint16Array(grid.places.length);
