@@ -1156,7 +1156,7 @@ function dartScreenPos() {
 
 // ───────────────────────── throwing ─────────────────────────
 
-function throwDart(aim, { fast = false, birth = drawBirth(), tries = 0, beat = null } = {}) {
+function throwDart(aim, { fast = false, birth = drawBirth(), tries = 0, beat = null, exact = false } = {}) {
   if (flight || drawing) return Promise.resolve();
   if (!birth) { $('hint').classList.remove('gone'); return Promise.resolve(); } // nothing in play: the hint says so
   if (!handDart) spawnHandDart();
@@ -1213,7 +1213,7 @@ function throwDart(aim, { fast = false, birth = drawBirth(), tries = 0, beat = n
 
   return new Promise((resolve) => {
     flight = {
-      t: 0, T, A, qA, qEnd, dart, start, ctrl, end, d, p, country, unit, lon, lat, fast, resolve, tries, beat,
+      t: 0, T, A, qA, qEnd, dart, start, ctrl, end, d, p, country, unit, lon, lat, fast, resolve, tries, beat, exact,
       v0: (autoSpin ? IDLE_SPIN : 0) * T, v1: 0.28 * A,
     };
   });
@@ -1530,7 +1530,7 @@ function makeRecord(f, n) {
     native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
     where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
-    tries: f.tries || 0, beat: f.beat ?? null, // set when this life came from "roll until better"
+    tries: f.tries || 0, beat: f.beat ?? null, exact: !!f.exact, // set when this life came from a "roll until"
     wz: f.wz ?? randNormal(), // where this life falls in its country's spread of wealth
   };
   res.fortune = fortuneOf(c, res.wz, res.ratio);
@@ -1716,7 +1716,7 @@ function showCard(res) {
     again.addEventListener('click', (ev) => { ev.preventDefault(); rollUntilBetter(res.wealth, res.title); });
     spot.append(' · ', again);
   }
-  $('card-beat').textContent = res.tries ? tr('beatLine', { city: res.beat, tries: fmt(res.tries) }) : '';
+  $('card-beat').textContent = res.tries ? tr(res.exact ? 'hereLine' : 'beatLine', { city: res.beat, tries: fmt(res.tries) }) : '';
   $('card-beat').hidden = !res.tries;
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
@@ -2006,15 +2006,16 @@ function toast(text) {
 // Keep drawing lives, with no limit, until one lands somewhere at least as rich as `target`; then throw the dart
 // for that one.
 // The card says how many tries it took.
-function rollUntilBetter(target, name) {
+// With `place`, the roll goes on until a life lands in that very city.
+function rollUntilBetter(target, name, place = null) {
   if (busy || flight || drawing) return;
   let better = 0, prev = 0;
   pool.items.forEach((it, i) => {
     const w = it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth;
-    if (w >= target) better += pool.cum[i] - prev;
+    if (place ? it === place : w >= target) better += pool.cum[i] - prev;
     prev = pool.cum[i];
   });
-  if (!better) { toast(tr('nothingBetter')); return; }
+  if (!better) { toast(tr(place ? 'notInPlay' : 'nothingBetter')); return; }
   $('ranking').hidden = true;
   $('gacha').hidden = true;
   let birth, tries = 0;
@@ -2026,7 +2027,7 @@ function rollUntilBetter(target, name) {
     birth = drawBirth();
     tries++;
     const c = birth.country, w = c.wealth * (birth.unit?.ratio ?? 1);
-    if (w >= target) break;
+    if (place ? birth.unit === place : w >= target) break;
     const index = simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
@@ -2036,7 +2037,7 @@ function rollUntilBetter(target, name) {
     dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
     pins.add(dotAt, index); // and a dart
   }
-  throwDart(null, { birth, tries, beat: name });
+  throwDart(null, { birth, tries, beat: name, exact: !!place });
 }
 
 const RANK_PAGE = 50;
@@ -2083,11 +2084,20 @@ function renderRanking() {
     const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('avgWealth');
     const go = document.createElement('button');
     go.type = 'button';
-    go.textContent = '▶';
+    go.textContent = '+';
     go.title = tr('rollUntil');
     go.setAttribute('aria-label', `${tr('rollUntil')}: ${p.name}`);
     go.addEventListener('click', () => rollUntilBetter(p.inc, p.name));
-    li.append(rank, nm, share, amount, wl, go);
+    const here = document.createElement('button'); // a map pin: roll until a life lands in this very city
+    here.type = 'button';
+    here.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 3.6 5 9 5 9s5-5.4 5-9a5 5 0 0 0-5-5zm0 6.8A1.8 1.8 0 1 1 8 4.2a1.8 1.8 0 0 1 0 3.6z"/></svg>';
+    here.title = tr('rollHere');
+    here.setAttribute('aria-label', `${tr('rollHere')}: ${p.name}`);
+    here.addEventListener('click', () => rollUntilBetter(p.inc, p.name, p));
+    const acts = document.createElement('span');
+    acts.className = 'acts';
+    acts.append(here, go);
+    li.append(rank, nm, share, amount, wl, acts);
     list.append(li);
   }
   list.scrollTop = 0;
