@@ -4,7 +4,8 @@ The native name is added where the country's main language is not written in Lat
 
 Sources (GeoNames, CC BY 4.0), from https://download.geonames.org/export/dump/ :
   cities15000.zip, and optionally alternateNamesV2.zip (large) + countryInfo.txt for the native names.
-Usage: python3 tools/build_cities.py <cities15000.txt> [<alternateNamesV2.txt> <countryInfo.txt>]
+India is handled by state (Tamil in Tamil Nadu, Bengali in West Bengal, Hindi elsewhere), which needs admin1CodesASCII.txt.
+Usage: python3 tools/build_cities.py <cities15000.txt> [<alternateNamesV2.txt> <countryInfo.txt> [<admin1CodesASCII.txt>]]
 """
 import json
 import os
@@ -14,7 +15,7 @@ import unicodedata
 cities = {}
 for line in open(sys.argv[1], encoding='utf8'):
     f = line.rstrip('\n').split('\t')
-    cities[f[0]] = dict(name=f[1], lon=round(float(f[5]), 3), lat=round(float(f[4]), 3), pop=int(f[14]), cc=f[8])
+    cities[f[0]] = dict(name=f[1], lon=round(float(f[5]), 3), lat=round(float(f[4]), 3), pop=int(f[14]), cc=f[8], a1=f[10])
 
 
 def non_latin(s):
@@ -34,20 +35,40 @@ if len(sys.argv) > 3:
             tag = f[15].split(',')[0]
             lang_of[f[0]] = (tag.split('-')[0].lower(), tag.lower())
     HANT = {'TW', 'HK', 'MO'}
+    # India lists English first, so its cities go by the main language of their state, then Hindi.
+    INDIA = {'Tamil Nadu': 'ta', 'Puducherry': 'ta', 'Kerala': 'ml', 'Lakshadweep': 'ml', 'Karnataka': 'kn', 'Andhra Pradesh': 'te',
+             'Telangana': 'te', 'Maharashtra': 'mr', 'Goa': 'mr', 'Gujarat': 'gu', 'Dadra and Nagar Haveli and Daman and Diu': 'gu',
+             'West Bengal': 'bn', 'Tripura': 'bn', 'Odisha': 'or', 'Punjab': 'pa', 'Assam': 'as', 'Jammu and Kashmir': 'ur',
+             'Manipur': 'mni', 'Sikkim': 'ne'}
+    state_of = {}
+    if len(sys.argv) > 4:
+        for line in open(sys.argv[4], encoding='utf8'):
+            f = line.rstrip('\n').split('\t')
+            state_of[f[0]] = f[1]
+
+    def langs(c):
+        """Languages to look for, best first, as (base, full tag)."""
+        if c['cc'] == 'IN':
+            first = INDIA.get(state_of.get(f"IN.{c['a1']}", ''))
+            return ([(first, first)] if first else []) + [('hi', 'hi')]
+        return [lang_of[c['cc']]] if c['cc'] in lang_of else []
+
     best = {}  # geonameid -> (score, name)
     for line in open(sys.argv[2], encoding='utf8'):
         f = line.rstrip('\n').split('\t')
         c = cities.get(f[1])
-        if not c or not f[2] or c['cc'] not in lang_of:
+        if not c or not f[2]:
             continue
-        base, full = lang_of[c['cc']]
         lang = f[2].lower()
-        if lang.split('-')[0] != base:
+        wanted = langs(c)
+        rank = next((i for i, (b, _) in enumerate(wanted) if lang.split('-')[0] == b), None)
+        if rank is None:
             continue
+        base, full = wanted[rank]
         f += [''] * (10 - len(f))
         if f[6] == '1' or f[7] == '1' or not non_latin(f[3]):  # colloquial, historic, or Latin script
             continue
-        score = (4 if f[4] == '1' else 0) + (2 if lang == full else 0) - (1 if f[5] == '1' else 0)
+        score = (4 if f[4] == '1' else 0) + (2 if lang == full else 0) - (1 if f[5] == '1' else 0) - 20 * rank
         if base == 'zh':  # simplified on the mainland, traditional in Taiwan, Hong Kong, Macao
             want = 'hant' if c['cc'] in HANT else 'hans'
             score += 3 if want in lang else (-3 if ('hant' in lang or 'hans' in lang or lang in ('zh-tw', 'zh-hk', 'zh-cn')) and lang != full else 0)

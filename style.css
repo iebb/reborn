@@ -249,6 +249,10 @@ kbd {
 }
 .loading.done { opacity: 0; pointer-events: none; }
 
+.flag-img { width: 1.15em; height: 1.15em; vertical-align: -0.22em; display: inline-block; }
+.card-title .flag, .tile-flag { display: flex; }
+.card-title .flag .flag-img, .tile-flag .flag-img { width: 1em; height: 1em; }
+
 /* ── rarity colours ── */
 [data-tier="N"] { --tier: #9aa3b2; }
 [data-tier="R"] { --tier: #5fb0ff; }
@@ -312,6 +316,25 @@ kbd {
 .pull em { grid-column: 1 / -1; font: 12px var(--sans); font-style: normal; color: var(--tier); }
 .avg-line { margin-top: 8px; font-size: 11.5px; line-height: 1.4; color: var(--dim); }
 .avg-line:empty { display: none; }
+
+.tally-tabs { display: flex; gap: 6px; margin-top: 10px; }
+.tally-tabs button {
+  all: unset;
+  cursor: pointer;
+  font: 600 11px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: var(--dim);
+  border: 1px solid transparent;
+}
+.tally-tabs button.on { color: var(--ink); border-color: var(--faint); background: rgba(244, 239, 230, 0.07); }
+.tally-tabs button:focus-visible, .tally li:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
+.tally ol[data-mode="history"] li { cursor: pointer; border-radius: 6px; padding: 4px 5px; margin: 0 -5px; }
+.tally ol[data-mode="history"] li:hover { background: rgba(244, 239, 230, 0.07); }
+.tally ol[data-mode="history"] li b { color: var(--tier); font-weight: 600; }
+.tally ol[data-mode="history"] li.current { background: color-mix(in srgb, var(--tier) 18%, transparent); }
 
 /* ── 10× roll ── */
 .gacha {
@@ -411,6 +434,7 @@ kbd {
   .tally.open > :not(.tally-head):not([hidden]) { display: revert; }
   .tally.open .pull:not([hidden]) { display: grid; }
   .tally.open .tier-row { display: flex; }
+  .tally.open .tally-tabs { display: flex; }
   .tally.open .tally-head button { display: revert; }
   .tally.open .tally-head span::after { content: " ▴"; }
 

@@ -40,4 +40,5 @@ Hosted on Cloudflare Workers static assets at https://reborn.ieb.app. Pushing to
 
 Births: UN WPP 2024 / Wikipedia · Population: GHS-POP (JRC) · Boundaries: Natural Earth, geoBoundaries ·
 Cities: GeoNames · Economy: World Bank; Kummu et al. · Globe: NASA Blue Marble, Solar System Scope ·
-Close-up imagery: Esri World Imagery.
+Close-up imagery: Esri World Imagery ·
+Flags: Twemoji (CC BY 4.0).

@@ -87,6 +87,18 @@ async function readRaster(url) {
   return cx.getImageData(0, 0, bmp.width, bmp.height).data;
 }
 
+// Plain place names: "Osaka Prefecture" → "Osaka", "Lagos State" → "Lagos", "Suwon-si" → "Suwon".
+// A name that would be left as a bare direction ("Central Province"), a country's name or a stub is kept whole.
+const NAME_SUFFIX = /(\s+(prefecture|state|province|voivodeship|oblast|krai|governorate|county|department)|-(si|gun|gu))$/i;
+const BARE = /^(north|south|east|west|central|northern|southern|eastern|western|upper|lower|capital|federal|free|lake|river|rivers|plateau|coast|maritime)(\s|-|$)/i;
+const COUNTRY_NAMES = new Set(countries.map((c) => c.name));
+function simpleName(name) {
+  if (!name) return name;
+  const base = name.replace(/\s*[\[(][^\])]*[\])]\s*$/, '').trim() || name; // drop a trailing "(…)" or "[…]"
+  const cut = base.replace(NAME_SUFFIX, '').trim();
+  return cut.length >= 4 && !BARE.test(cut) && !COUNTRY_NAMES.has(cut) ? cut : base; // "Niger State" stays: Niger is a country
+}
+
 async function loadGrid() {
   const [meta, ud, pd] = await Promise.all([
     fetch('data/units.json', { cache: 'no-cache' }).then((r) => r.json()),
@@ -118,7 +130,7 @@ async function loadGrid() {
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
     const id = idx + 1, a = start[id], b = start[id + 1];
     for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
-    const u = { id, gid: id, name, parent, ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    const u = { id, gid: id, name: simpleName(name), parent: simpleName(parent), ratio: Math.min(ratio, 2), country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
     if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
     return u;
   });
@@ -715,6 +727,7 @@ function land(f) {
   wobbles.push({ inner: dart.userData.inner, t: 0 });
 
   const res = addResult(f);
+  dart.userData.res = res;
 
   // impact pulse + glowing dot at the birthplace, in the colour of the pull's rarity
   const normal = f.p.clone();
@@ -788,7 +801,15 @@ const usd = (n) => {
 
 // ───────────────────────── results, card, stats panel ─────────────────────────
 
-const flagOf = (iso) => String.fromCodePoint(...[...iso].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
+// Flags are Twemoji images (flags/xx.svg): Windows has no flag emoji of its own.
+function flagImg(iso) {
+  const img = document.createElement('img');
+  img.className = 'flag-img';
+  img.src = `flags/${iso.toLowerCase()}.svg`;
+  img.alt = '';
+  img.decoding = 'async';
+  return img;
+}
 
 function paceOf(births) {
   const secs = (365 * 86400) / births;
@@ -817,7 +838,8 @@ function addResult(f) {
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,
-    title: unit?.name ? withNative(unit.name, unit.native) : c.name,
+    title: unit?.name ?? c.name,
+    native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
     where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, c.name].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
   };
@@ -867,10 +889,11 @@ function showCard(res) {
   $('card-tier').title = res.tier
     ? `${res.tier.name}: ${(richerShare(res.wealth) * 100).toFixed(richerShare(res.wealth) < 0.1 ? 1 : 0)}% of babies are born in a country where households spend more than this`
     : 'No spending figure for this place';
-  $('card-flag').textContent = flagOf(c.iso);
+  $('card-flag').replaceChildren(flagImg(c.iso));
   $('card-name').textContent = res.title;
-  $('card-sub').textContent = res.where;
-  $('card-sub').hidden = !res.where;
+  const subline = [res.native, res.where].filter(Boolean).join(' · ');
+  $('card-sub').textContent = subline;
+  $('card-sub').hidden = !subline;
   const pct = res.share * 100;
   $('card-pct').textContent = pct >= 0.1 ? `${pct.toFixed(2)}%` : `${pct.toPrecision(2)}%`;
   $('card-onein').textContent = oneInText(res.share);
@@ -936,6 +959,7 @@ function focusResult(res) {
   autoSpin = false;
   drawOverlay(res.country, res.unit);
   showCard(res);
+  if (listMode === 'history') renderList(); // move the "current" marker
   camDirTarget.copy(res.p).applyQuaternion(globe.quaternion).normalize();
   camDirTarget.y = THREE.MathUtils.clamp(camDirTarget.y, -0.96, 0.96);
   camDirTarget.normalize();
@@ -948,7 +972,7 @@ function pullButton(el, label, res, detail, name) {
   el.dataset.tier = res.tier?.key ?? 'none';
   el.textContent = '';
   const k = document.createElement('small'); k.textContent = label;
-  const t = document.createElement('span'); t.textContent = `${flagOf(res.country.iso)} ${name ?? res.title}`;
+  const t = document.createElement('span'); t.append(flagImg(res.country.iso), ` ${name ?? res.title}`);
   t.title = [res.title, res.where.replace(' · ', ', ')].filter(Boolean).join(', ');
   const d = document.createElement('em'); d.textContent = [!name && res.unit?.parent && plainName(res.unit.parent) !== plainName(res.unit.name) && res.unit.parent, detail].filter(Boolean).join(' · ');
   el.append(k, t, d);
@@ -978,12 +1002,40 @@ function renderStats(latest) {
   $('avg-line').textContent = rated.length
     ? `Your average: ${usd(avg)} · all newborns: ${usd(worldWealth)}` : '';
 
+  renderList(latest);
+}
+
+// The list under the stats: every life in order (newest first), or a count per country.
+let listMode = 'history';
+function renderList(latest) {
+  for (const b of document.querySelectorAll('#tally-tabs button')) b.classList.toggle('on', b.dataset.mode === listMode);
   const list = $('tally-list');
   list.textContent = '';
+  list.dataset.mode = listMode;
+  if (listMode === 'history') {
+    for (let i = results.length - 1; i >= 0; i--) {
+      const r = results[i];
+      const li = document.createElement('li');
+      li.dataset.tier = r.tier?.key ?? 'none';
+      li.className = r === shown ? 'current' : r === latest ? 'fresh' : '';
+      li.tabIndex = 0;
+      li.setAttribute('role', 'button');
+      li.title = [r.title, r.native, r.where.replace(' · ', ', ')].filter(Boolean).join(', ');
+      const f = document.createElement('span'); f.append(flagImg(r.country.iso));
+      const nm = document.createElement('span'); nm.textContent = `#${r.n} ${r.title}`;
+      const b = document.createElement('b'); b.textContent = r.wealth != null ? usd(r.wealth) : starsOf(r.tier);
+      li.append(f, nm, b);
+      const go = () => { if (!flight && !busy) { $('tally').classList.remove('open'); focusResult(r); } };
+      li.onclick = go;
+      li.onkeydown = (ev) => { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); go(); } };
+      list.append(li);
+    }
+    return;
+  }
   for (const [k, n] of [...tally].sort((x, y) => y[1] - x[1] || x[0].rank - y[0].rank)) {
     const li = document.createElement('li');
     if (k === latest?.country) li.className = 'fresh';
-    const f = document.createElement('span'); f.textContent = flagOf(k.iso);
+    const f = document.createElement('span'); f.append(flagImg(k.iso));
     const nm = document.createElement('span'); nm.textContent = k.name;
     const b = document.createElement('b'); b.textContent = `×${n}`;
     li.append(f, nm, b);
@@ -1021,9 +1073,9 @@ function showGacha(pulls) {
     tile.className = 'tile';
     tile.dataset.tier = res.tier?.key ?? 'none';
     const stars = document.createElement('div'); stars.className = 'tile-stars'; stars.textContent = starsOf(res.tier);
-    const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.textContent = flagOf(res.country.iso);
+    const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.append(flagImg(res.country.iso));
     const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
-    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = res.where; // province · country for a district, country for a province
+    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = [res.native, res.where].filter(Boolean).join(' · '); // native name · province · country
     const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = res.wealth != null ? usd(res.wealth) : 'n/a';
     const face = document.createElement('div'); face.className = 'tile-face';
     face.append(stars, flag, name, sub, gdp);
@@ -1040,9 +1092,13 @@ function showGacha(pulls) {
   const rated = pulls.filter((r) => r.wealth != null);
   const best = rated.reduce((b, r) => (!b || r.wealth > b.wealth ? r : b), null);
   const counts = TIERS.map((t) => [t.key, pulls.filter((r) => r.tier === t).length]).filter(([, n]) => n).map(([k, n]) => `${n}× ${k}`);
-  $('gacha-summary').textContent = best
-    ? `Best life: ${flagOf(best.country.iso)} ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)}.  ${counts.join(' · ')}`
-    : counts.join(' · ');
+  const summary = $('gacha-summary');
+  summary.textContent = '';
+  if (best) {
+    summary.append('Best life: ', flagImg(best.country.iso),
+      ` ${best.title}${best.where ? `, ${best.where.replace(' · ', ', ')}` : ''} — ${usd(best.wealth)}.  `);
+  }
+  summary.append(counts.join(' · '));
   $('gacha').hidden = false;
 }
 
@@ -1065,6 +1121,7 @@ $('throw10').addEventListener('click', roll10);
 $('gacha-again').addEventListener('click', roll10);
 $('gacha-close').addEventListener('click', () => { $('gacha').hidden = true; });
 $('reset').addEventListener('click', reset);
+for (const b of document.querySelectorAll('#tally-tabs button')) b.addEventListener('click', () => { listMode = b.dataset.mode; renderList(); });
 $('card-more').addEventListener('click', () => {
   const open = $('card').classList.toggle('open');
   $('card-more').textContent = open ? 'Less' : 'Details';
@@ -1142,6 +1199,24 @@ canvas.addEventListener('pointermove', (ev) => {
   }
 });
 
+// The life whose dart (tip or body) is under this screen point, if any. Darts on the far side don't count.
+const dartProbe = new THREE.Vector3(), dartTip = new THREE.Vector3();
+function dartAt(x, y) {
+  let best = null, bestD = 26; // px
+  for (const d of landed) {
+    if (!d.userData.res) continue;
+    d.getWorldPosition(dartTip);
+    if (dartTip.dot(camera.position) < 1) continue; // behind the horizon
+    for (const back of [0, -0.12, -0.25, -0.4]) { // along the dart, tip to flights
+      dartProbe.set(0, 0, back).applyMatrix4(d.matrixWorld).project(camera);
+      const px = ((dartProbe.x + 1) / 2) * innerWidth, py = ((1 - dartProbe.y) / 2) * innerHeight;
+      const dist = Math.hypot(px - x, py - y);
+      if (dist < bestD) { bestD = dist; best = d.userData.res; }
+    }
+  }
+  return best;
+}
+
 function endPointer(ev) {
   pointers.delete(ev.pointerId);
   if (pinch) { if (pointers.size < 2) pinch = null; return; }
@@ -1164,7 +1239,9 @@ function endPointer(ev) {
   } else if (rotating) {
     const tap = rotating.moved <= 6;
     rotating = null;
-    if (tap && !flight && ev.type === 'pointerup' && camDist > baseDist * 0.8) {
+    const hit = tap && !flight && ev.type === 'pointerup' ? dartAt(ev.clientX, ev.clientY) : null;
+    if (hit) focusResult(hit); // tapping a dart that is already in the globe shows that life again
+    else if (tap && !flight && ev.type === 'pointerup' && camDist > baseDist * 0.8) {
       const { cx, cy, r } = globeScreen();
       if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < r) throwDart({ x: ev.clientX, y: ev.clientY });
     }
@@ -1321,4 +1398,4 @@ boot().catch((err) => {
 });
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { mergeCityDistricts, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { cameraObj: camera, dartAt, landed, simpleName, mergeCityDistricts, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
