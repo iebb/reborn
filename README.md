@@ -6,9 +6,9 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
 - The spot inside the country is drawn from a 0.1° population grid (GHS-POP 2025) and named after the nearest
   of the country's main cities (those over 100,000 people, 1,000 per country at most).
 - Each landing shows income, household spending and GDP per person (World Bank, nominal US$, scaled locally
-  with Kummu et al. district estimates), life expectancy and child survival. Its rarity tier is set by income
-  per person (GNI, with Ireland corrected to its modified GNI). Places with no reported figure use estimates
-  (see `tools/build-econ.mjs`).
+  with Kummu et al. district estimates), life expectancy and child survival. Its rarity tier is set by the median
+  income per person (World Bank household surveys, converted to nominal dollars). Places with no survey use
+  estimates (see `tools/build-econ.mjs`).
 
 The interface is available in ten languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch,
 Português, Русский); the strings live in `i18n.js`. It follows the browser's language and can be switched from the picker.
@@ -28,7 +28,8 @@ The app only needs the files in `data/`. To regenerate them:
 | Output | Script | Needs |
 | --- | --- | --- |
 | `data/births.js` | `node tools/build-data.mjs` | `data/source.wiki` (Wikipedia wikitext) |
-| `data/econ.js` | `node tools/build-econ.mjs` | World Bank API, `data/wealth.wiki` (Wikipedia: wealth per adult) |
+| `data/pip-median.json` | `python3 tools/build_pip.py pip.json` | World Bank Poverty and Inequality Platform |
+| `data/econ.js` | `node tools/build-econ.mjs` | World Bank API, `data/pip-median.json`, `data/wealth.wiki` (Wikipedia: wealth per adult) |
 | `data/cities.json` | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |
 | population grid | `python3 tools/build_pop_grid.py ghs.tif cache/pop01.npy` | GHS-POP 30 arc-second raster |
 | GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |

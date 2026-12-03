@@ -12,3 +12,4 @@ data/iso-codes.json
 .DS_Store
 LICENSE
 data/wealth.wiki
+data/pip-median.json

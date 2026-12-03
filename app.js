@@ -240,7 +240,9 @@ function buildCityPlaces() {
     // the local figure is held close to the national one.
     const cap = window.ECON_DATA?.[country.iso]?.localCap;
     for (const p of chosen) {
-      p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
+      // Regional GDP only hints at how a city's typical income differs from the country's, and it runs wild in
+      // oil, mining and head-office districts: the local factor is its square root (2x GDP -> 1.41x income).
+      p.ratio = Math.sqrt(p.pop > 0 ? p.ratio / p.pop : 1);
       if (cap) p.ratio = Math.min(Math.max(p.ratio, 2 - cap), cap);
     }
   }
@@ -880,6 +882,8 @@ const wobbles = [];        // darts still quivering
 let shake = null;
 let lives = 0;
 const tally = new Map();
+// Lives simulated by "roll until" that were not kept as darts: they still count in the totals.
+const sim = { tiers: {}, sum: 0, rated: 0 };
 
 globe.quaternion.copy(rotY(-1.2)).premultiply(new THREE.Quaternion().setFromAxisAngle(X_AXIS, 0.28));
 
@@ -1153,21 +1157,21 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (income per person, nominal US dollars),
+// Rarity of a pull = how rich the country is (median income per person, nominal US dollars),
 // against fixed dollar cut-offs, so the same spending level always earns the same stars.
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 100000 },
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 45000 },
-  { key: 'SR', stars: 3, color: '#b88cff', min: 15000 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 4000 },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 32000 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 15000 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 4000 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 800 },
   { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
 ];
-let worldWealth = 0; // birth-weighted average income per person
+let worldWealth = 0; // birth-weighted average of median income per person
 const ratedCountries = [];
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
-    c.wealth = c.econ.inc ?? null;
+    c.wealth = c.econ.med ?? null;
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -1289,7 +1293,7 @@ function showCard(res) {
   const c = res.country, unit = res.unit, e = c.econ;
   const card = $('card');
   card.dataset.tier = res.tier?.key ?? 'none';
-  $('card-kicker').textContent = tr('kicker', { n: res.n });
+  $('card-kicker').textContent = tr('kicker', { n: fmt(res.n) });
   $('card-tier').textContent = res.tier ? `${starsOf(res.tier)} ${res.tier.key}` : tr('unrated');
   $('card-tier').title = res.tier
     ? tr('tierTip', { tier: tr(`tier_${res.tier.key}`), pct: fmt(richerShare(res.wealth) * 100, richerShare(res.wealth) < 0.1 ? 1 : 0) })
@@ -1312,17 +1316,16 @@ function showCard(res) {
     ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.pop)}`]]
     : [[tr('birthsIn', { year }), fmt(c.births)], [tr('pace'), paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
-  const rough = local || c.econ.incEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
+  const rough = local || c.econ.medEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [tr(local || c.econ.incEst ? 'incomeEst' : 'income'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wealth)}` }) : na],
-    local ? [tr('avgOf', { country }), `${c.econ.incEst ? '≈ ' : ''}${usd(c.wealth)}`]
+    [tr(rough ? 'medianIncomeEst' : 'medianIncome'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wealth)}` }) : na],
+    local ? [tr('avgOf', { country }), `${c.econ.medEst ? '≈ ' : ''}${usd(c.wealth)}`]
       : [tr('spend'), e.hh != null ? `${c.econ.est ? '≈ ' : ''}${usd(e.hh)}` : na],
+    [tr(local || c.econ.incEst ? 'incomeEst' : 'income'), e.inc != null ? tr('perYear', { amount: `${local || c.econ.incEst ? '≈ ' : ''}${usd(e.inc * res.ratio)}` }) : na],
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
-  if (local) rows.push([tr('spendHere'), e.hh != null ? `≈ ${usd(e.hh * res.ratio)}` : na]);
   if (e.mw != null) rows.push([tr('medianWealth'), usd(e.mw)]); // national: the middle adult's net worth
   rows.push(
-    [tr('economy'), e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : na],
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
     [tr('reach5'), e.u5 != null ? `${fmt(100 - e.u5 / 10, 1)}%` : na],
     unit?.rank ? [tr('cityRank'), tr('rankOf', { rank: fmt(unit.rank), total: fmt(ranking.length) })]
@@ -1406,11 +1409,11 @@ function pullButton(el, label, res, detail, name) {
 
 function renderStats(latest) {
   $('tally').hidden = false;
-  $('tally-count').textContent = tr(lives === 1 ? 'life1' : 'lifeN', { n: lives });
+  $('tally-count').textContent = tr(lives === 1 ? 'life1' : 'lifeN', { n: fmt(lives) });
   const row = $('tier-row');
   row.textContent = '';
   for (const t of TIERS) {
-    const n = results.filter((r) => r.tier === t).length;
+    const n = results.filter((r) => r.tier === t).length + (sim.tiers[t.key] ?? 0);
     const chip = document.createElement('span');
     chip.dataset.tier = t.key;
     chip.className = n ? 'on' : '';
@@ -1426,7 +1429,7 @@ function renderStats(latest) {
   const rarest = results.reduce((b, r) => (!b || r.country.births < b.country.births ? r : b), null); // from the country with the fewest births
   pullButton($('best-pull'), tr('bestLife'), best, best && `${starsOf(best.tier)} · ${usd(best.wealth)}`);
   pullButton($('rare-pull'), tr('rarestCountry'), rarest, rarest && oneInText(rarest.country.births / total), rarest && cName(rarest.country));
-  const avg = rated.reduce((t, r) => t + r.wealth, 0) / (rated.length || 1);
+  const avg = (rated.reduce((t, r) => t + r.wealth, 0) + sim.sum) / (rated.length + sim.rated || 1);
   // "Your average: $5,204 · all newborns: $5,333", one part per line
   $('avg-line').replaceChildren(...(rated.length ? tr('avgLine', { you: usd(avg), world: usd(worldWealth) }).split(' · ') : []).map((part) => {
     const row = document.createElement('span');
@@ -1489,6 +1492,7 @@ function reset() {
   for (const r of rings) globe.remove(r.mesh);
   rings.length = 0;
   visited.clear(); vctx.clearRect(0, 0, OW, OH); tally.clear(); lives = 0;
+  sim.tiers = {}; sim.sum = 0; sim.rated = 0;
   results.length = 0; shown = null;
   drawOverlay(null);
   $('card').hidden = true; $('tally').hidden = true;
@@ -1628,7 +1632,7 @@ function toast(text) {
 
 // Keep drawing lives, with no limit, until one lands somewhere at least as rich as `target`; then throw the dart
 // for that one.
-// Only the life that made it is kept; the card says how many tries it took.
+// The card says how many tries it took.
 function rollUntilBetter(target, name) {
   if (busy || flight || drawing) return;
   let better = 0, prev = 0;
@@ -1641,7 +1645,19 @@ function rollUntilBetter(target, name) {
   $('ranking').hidden = true;
   $('gacha').hidden = true;
   let birth, tries = 0;
-  do { birth = drawBirth(); tries++; } while (birth.country.wealth * (birth.unit?.ratio ?? 1) < target); // ends: something in play qualifies
+  // Every simulated life counts: it gets a life number and goes into the tier counts, the average and the
+  // per-country tally. Only the one that makes it gets a dart and a place in the history.
+  for (;;) { // ends: something in play qualifies
+    birth = drawBirth();
+    tries++;
+    const c = birth.country, w = c.wealth * (birth.unit?.ratio ?? 1);
+    if (w >= target) break;
+    lives++;
+    const tier = tierOf(w);
+    if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
+    sim.sum += w; sim.rated++;
+    tally.set(c, (tally.get(c) ?? 0) + 1);
+  }
   throwDart(null, { birth, tries, beat: name });
 }
 
