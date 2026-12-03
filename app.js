@@ -934,9 +934,8 @@ function dartScreenPos() {
 
 // ───────────────────────── throwing ─────────────────────────
 
-function throwDart(aim, { fast = false } = {}) {
+function throwDart(aim, { fast = false, birth = drawBirth(), tries = 0, beat = null } = {}) {
   if (flight || drawing) return Promise.resolve();
-  const birth = drawBirth();
   if (!birth) { $('hint').classList.remove('gone'); return Promise.resolve(); } // nothing in play: the hint says so
   if (!handDart) spawnHandDart();
   $('hint').classList.add('gone');
@@ -992,7 +991,7 @@ function throwDart(aim, { fast = false } = {}) {
 
   return new Promise((resolve) => {
     flight = {
-      t: 0, T, A, qA, qEnd, dart, start, ctrl, end, d, p, country, unit, lon, lat, fast, resolve,
+      t: 0, T, A, qA, qEnd, dart, start, ctrl, end, d, p, country, unit, lon, lat, fast, resolve, tries, beat,
       v0: (autoSpin ? IDLE_SPIN : 0) * T, v1: 0.28 * A,
     };
   });
@@ -1230,6 +1229,7 @@ function addResult(f, quiet) { // quiet: the caller refreshes the stats panel it
     native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
     where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
+    tries: f.tries || 0, beat: f.beat ?? null, // set when this life came from "roll until better"
   };
   res.tier = tierOf(res.wealth);
   results.push(res);
@@ -1318,7 +1318,8 @@ function showCard(res) {
     [tr('economy'), e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : na],
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
     [tr('reach5'), e.u5 != null ? `${fmt(100 - e.u5 / 10, 1)}%` : na],
-    unit?.name ? [tr('allOf', { country }), tr('nBirths', { n: fmt(c.births) })]
+    unit?.rank ? [tr('cityRank'), tr('rankOf', { rank: fmt(unit.rank), total: fmt(ranking.length) })]
+      : unit?.name ? [tr('allOf', { country }), tr('nBirths', { n: fmt(c.births) })]
       : [tr('rankBirths'), tr('rankOf', { rank: c.rank, total: countries.length })],
   );
   $('card-brief').textContent = [
@@ -1346,6 +1347,14 @@ function showCard(res) {
   }
   spot.append(link(tr('map'), osm, tr('osmTitle', { coords })), ' · ',
     link(tr('shareX'), shareUrl(tr('shareLife', { place: placeText(res), stars: starsOf(res.tier), amount: usd(res.wealth) }))));
+  if (res.wealth != null) {
+    const again = link(tr('rollUntil'), '#');
+    again.removeAttribute('target');
+    again.addEventListener('click', (ev) => { ev.preventDefault(); rollUntilBetter(res.wealth, res.title); });
+    spot.append(' · ', again);
+  }
+  $('card-beat').textContent = res.tries ? tr('beatLine', { city: res.beat, tries: fmt(res.tries) }) : '';
+  $('card-beat').hidden = !res.tries;
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
 
@@ -1591,6 +1600,83 @@ $('card-more').addEventListener('click', () => {
 });
 $('tally-count').addEventListener('click', () => $('tally').classList.toggle('open'));
 document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.target.closest('a')) ev.currentTarget.classList.toggle('open'); });
+// ───────────────────────── city ranking + "roll until better" ─────────────────────────
+
+let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
+function buildRanking() {
+  ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
+  for (const p of ranking) p.inc = p.country.wealth * p.ratio;
+  ranking.sort((a, b) => b.inc - a.inc);
+  ranking.forEach((p, i) => { p.rank = i + 1; });
+}
+
+let toastTimer = 0;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+// Keep drawing lives until one lands somewhere richer than `target`, then throw the dart for that one.
+// Only the life that made it is kept; the card says how many tries it took.
+function rollUntilBetter(target, name) {
+  if (busy || flight || drawing) return;
+  let better = 0, prev = 0;
+  pool.items.forEach((it, i) => {
+    const w = it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth;
+    if (w > target) better += pool.cum[i] - prev;
+    prev = pool.cum[i];
+  });
+  if (!better) { toast(tr('nothingBetter')); return; }
+  $('ranking').hidden = true;
+  $('gacha').hidden = true;
+  let birth, tries = 0;
+  do { birth = drawBirth(); tries++; } while (birth.country.wealth * (birth.unit?.ratio ?? 1) <= target && tries < 5e6);
+  if (birth.country.wealth * (birth.unit?.ratio ?? 1) <= target) { toast(tr('nothingBetter')); return; }
+  throwDart(null, { birth, tries, beat: name });
+}
+
+const RANK_ROWS = 300; // rows drawn at once; search to reach the rest
+function renderRanking() {
+  const q = $('rank-search').value.trim().toLowerCase();
+  const list = $('rank-list');
+  list.textContent = '';
+  let shownRows = 0;
+  for (const p of ranking) {
+    if (q) {
+      const hay = `${p.name} ${p.native ?? ''} ${p.parent ?? ''} ${cName(p.country)} ${p.country.name}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    if (++shownRows > RANK_ROWS) break;
+    const li = document.createElement('li');
+    li.dataset.tier = tierOf(p.inc)?.key ?? 'none';
+    const rank = document.createElement('i'); rank.textContent = fmt(p.rank);
+    const nm = document.createElement('span'); nm.append(flagImg(p.country.iso), ` ${p.name}`);
+    const where = document.createElement('small'); where.textContent = [p.native, cName(p.country)].filter(Boolean).join(' · ');
+    nm.append(where);
+    const amount = document.createElement('b'); amount.textContent = usd(p.inc);
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.textContent = '▶';
+    go.title = tr('rollUntil');
+    go.setAttribute('aria-label', `${tr('rollUntil')}: ${p.name}`);
+    go.addEventListener('click', () => rollUntilBetter(p.inc, p.name));
+    li.append(rank, nm, amount, go);
+    list.append(li);
+  }
+  $('rank-note').textContent = tr('rankNote', { n: fmt(ranking.length) });
+}
+$('ranking-open').addEventListener('click', () => {
+  if (flight || busy || drawing) return;
+  $('rank-search').value = '';
+  renderRanking();
+  $('ranking').hidden = false;
+});
+$('ranking-close').addEventListener('click', () => { $('ranking').hidden = true; });
+$('rank-search').addEventListener('input', renderRanking);
+
 // ───────────────────────── settings dialog ─────────────────────────
 
 function refreshSettings() {
@@ -1691,10 +1777,10 @@ $('draw-undo').addEventListener('click', () => {
 canvas.addEventListener('dblclick', () => { if (drawing) finishDrawing(); });
 
 addEventListener('keydown', (ev) => {
-  if (ev.code === 'Escape') { $('gacha').hidden = true; $('settings').hidden = true; if (drawing) endDrawing(); }
+  if (ev.code === 'Escape') { $('gacha').hidden = true; $('settings').hidden = true; $('ranking').hidden = true; if (drawing) endDrawing(); }
   if (ev.target.closest?.('button, a, [role=button], input, select, textarea, label')) return; // let keys reach the focused control
   if (drawing) { if (ev.code === 'Enter') { ev.preventDefault(); finishDrawing(); } return; }
-  if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden && $('settings').hidden) {
+  if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden && $('settings').hidden && $('ranking').hidden) {
     ev.preventDefault();
     throwDart();
   }
@@ -1927,6 +2013,7 @@ async function boot() {
     loadCities(),
   ]);
   buildCityPlaces();
+  buildRanking();
   rebuildPool();
   for (const c of countries) {
     if (!c.units) maxShare = Math.max(maxShare, shareOf(c, null));
@@ -2020,4 +2107,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

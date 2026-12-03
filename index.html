@@ -19,6 +19,7 @@
   </a>
   <select class="lang" id="lang" data-i18n-aria="language" data-i18n-title="language"></select>
   <button class="set-btn" id="settings-open" type="button" data-i18n-title="settings" data-i18n-aria="settings">⚙</button>
+  <button class="set-btn" id="ranking-open" type="button" data-i18n-title="ranking" data-i18n-aria="ranking">🏆</button>
   <p data-i18n="intro"></p>
 </header>
 
@@ -27,6 +28,7 @@
   <div class="card-title"><span class="flag" id="card-flag"></span><span id="card-name"></span></div>
   <div class="card-native" id="card-native" hidden></div>
   <div class="card-sub" id="card-sub" hidden></div>
+  <div class="card-beat" id="card-beat" hidden></div>
   <div class="card-odds">
     <div class="odds-bar"><i id="odds-fill"></i></div>
     <div class="odds-text" id="card-odds-text"></div>
@@ -87,6 +89,20 @@
     </div>
   </div>
 </div>
+
+<div id="ranking" class="gacha settings" hidden>
+  <div class="gacha-box settings-box" role="dialog" data-i18n-aria="ranking">
+    <h2 data-i18n="ranking"></h2>
+    <p class="set-summary" id="rank-note"></p>
+    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"></div>
+    <ol id="rank-list"></ol>
+    <div class="gacha-actions">
+      <button id="ranking-close" type="button" class="primary" data-i18n="close"></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
 
 <div id="drawbar" class="drawbar" hidden>
   <span data-i18n="areaHint"></span>
