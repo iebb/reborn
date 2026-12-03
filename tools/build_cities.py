@@ -1,5 +1,6 @@
 """Builds data/cities.json: {admin1: [names], cities: [[name, lon, lat, population, native name or "", admin1 index or -1]]}
-for every city over 15,000 people. Sections of a city (GeoNames class PPLX: wards, boroughs) are left out.
+for every city over 15,000 people. Sections of a city (GeoNames class PPLX: wards, boroughs) and districts of a
+bigger city (see city_districts.py) are left out.
 
 The native name is added where the country's main language is not written in Latin script (東京, القاهرة, Москва).
 
@@ -13,12 +14,15 @@ import os
 import sys
 import unicodedata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from city_districts import district_ids  # noqa: E402
+
 cities = {}
 for line in open(sys.argv[1], encoding='utf8'):
     f = line.rstrip('\n').split('\t')
     if f[7] == 'PPLX':  # a section of a populated place, not a city
         continue
-    cities[f[0]] = dict(name=f[1], lon=round(float(f[5]), 3), lat=round(float(f[4]), 3), pop=int(f[14]), cc=f[8], a1=f[10])
+    cities[f[0]] = dict(name=f[1], lon=round(float(f[5]), 3), lat=round(float(f[4]), 3), pop=int(f[14]), cc=f[8], a1=f[10], a2=f[11])
 
 
 def non_latin(s):
@@ -87,6 +91,12 @@ if len(sys.argv) > 4:
     for line in open(sys.argv[4], encoding='utf8'):
         f = line.rstrip('\n').split('\t')
         a1_name[f[0]] = f[1]
+# districts of a bigger city that GeoNames lists as places of their own
+gone = district_ids(cities, a1_name)
+for gid in gone:
+    del cities[gid]
+print(len(gone), 'districts and duplicates left out')
+
 admin1, a1_index = [], {}
 rows = []
 for c in cities.values():

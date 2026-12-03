@@ -182,7 +182,7 @@ function buildCityPlaces() {
   const byCountry = new Map();
   for (const bucket of cityBuckets.values()) {
     for (const c of bucket) {
-      if (WARD_NATIVE.test(c[4] ?? '') || WARD_NAME.test(c[0])) continue; // a ward of a city, not a city
+      if (WARD_NAME.test(c[0])) continue; // a ward of a city, not a city
       const u = unitAt(c[1], c[2]);
       if (!u?.country?.units) continue;
       let list = byCountry.get(u.country);
@@ -269,7 +269,7 @@ const cityBuckets = new Map();
 async function loadCities() {
   const { admin1, cities: list } = await fetch('data/cities.json', { cache: 'no-cache' }).then((r) => r.json());
   for (const c of list) {
-    c[4] = c[4] || null;                        // native-script name
+    c[4] = c[4] && !WARD_NATIVE.test(c[4]) ? c[4] : null; // native-script name (not when it names a district: 桃園區)
     c[5] = c[5] >= 0 ? simpleName(admin1[c[5]]) : null; // state / province / prefecture
     const key = Math.floor(c[1]) * 1000 + Math.floor(c[2]);
     let b = cityBuckets.get(key);
