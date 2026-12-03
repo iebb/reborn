@@ -468,6 +468,12 @@ function rebuildPool() {
   $('settings-open').classList.toggle('on', settings.banned.size > 0 || !!settings.area);
 }
 
+// Places too small for the city list still have a main settlement: [name, lon, lat].
+const LONE_CITY = {
+  PN: ['Adamstown', -130.101, -25.066], CX: ['Flying Fish Cove', 105.679, -10.422], CC: ['West Island', 96.829, -12.157],
+  NF: ['Kingston', 167.955, -29.056], MF: ['Marigot', -63.082, 18.068], TK: ['Fakaofo', -171.246, -9.365],
+};
+
 // One birth: a city in play (by its share of births), then a spot in its area (by where people live).
 function drawBirth() {
   const n = pool.items.length;
@@ -476,7 +482,11 @@ function drawBirth() {
   let lo = 0, hi = n - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (pool.cum[mid] > r) hi = mid; else lo = mid + 1; }
   const it = pool.items[lo];
-  if (!it.city) return { country: it, ...samplePlace(it) }; // a country without a city list
+  if (!it.city) { // a country without a city list: its one settlement, if it has one
+    const lone = LONE_CITY[it.iso];
+    if (lone && !it.units) return { country: it, unit: null, lon: lone[1] + (Math.random() - 0.5) * 0.02, lat: lone[2] + (Math.random() - 0.5) * 0.02 };
+    return { country: it, ...samplePlace(it) };
+  }
   const target = Math.random() * it.pop;
   let a = it.s, b = it.e - 1;
   while (a < b) { const mid = (a + b) >> 1; if (grid.placeCum[mid] > target) b = mid; else a = mid + 1; }
@@ -1523,9 +1533,9 @@ function makeRecord(f, n) {
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
     wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,       // at purchasing power: ranks and colours
     wage: c.wealth != null ? (c.wealth / c.pf) * (unit?.ratio ?? 1) : null, // in plain dollars: what is shown
-    title: unit?.name ?? cName(c),
+    title: unit?.name ?? LONE_CITY[c.iso]?.[0] ?? cName(c),
     native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
-    where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : '',
+    where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : (!unit?.name && LONE_CITY[c.iso] ? cName(c) : ''),
     city: nearestCity(f.lon, f.lat),
     tries: f.tries || 0, beat: f.beat ?? null, exact: !!f.exact, // set when this life came from a "roll until"
     wz: f.wz ?? randNormal(), // where this life falls in its country's spread of wealth
@@ -1593,7 +1603,7 @@ function topLives(k, ofRecord, ofSim) {
 const wikiCache = new Map();
 // The city a result is about: the one in its title, else the nearest one to the landing spot.
 function cityOf(res) {
-  const c = res.unit?.city;
+  const c = res.unit?.city ?? (!res.unit?.name ? LONE_CITY[res.country.iso] : null);
   return c ? { name: c[0], lon: c[1], lat: c[2] } : res.city;
 }
 function wikiSearchUrl(city, country) {
@@ -1987,11 +1997,11 @@ document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.ta
 let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
 function buildRanking() {
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
-  // Places with no listed city (Pitcairn, Christmas Island, Tuvalu...) are in the ranking as a whole.
+  // Places with no listed city (Pitcairn, Christmas Island...) are in the ranking under their main settlement.
   const withCities = new Set(ranking.map((p) => p.country));
   for (const c of countries) {
     if (withCities.has(c) || c.wealth == null) continue;
-    ranking.push((c.entry = { name: cName(c), native: null, parent: null, country: c, ratio: 1, pop: c.gridPop ?? 0, whole: true }));
+    ranking.push((c.entry = { name: LONE_CITY[c.iso]?.[0] ?? cName(c), native: null, parent: null, country: c, ratio: 1, pop: c.gridPop ?? 0, whole: true }));
   }
   for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.wage = p.inc / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
   ranking.sort((a, b) => b.inc - a.inc);
@@ -2081,7 +2091,7 @@ function renderRanking() {
     li.dataset.tier = tierOf(p.inc)?.key ?? 'none';
     const rank = document.createElement('i'); rank.textContent = fmt(p.rank);
     const nm = document.createElement('span'); nm.append(flagImg(p.country.iso), ` ${p.name}`);
-    const where = document.createElement('small'); where.textContent = p.whole ? '' : [p.native, cName(p.country)].filter(Boolean).join(' · ');
+    const where = document.createElement('small'); where.textContent = p.name === cName(p.country) ? '' : [p.native, cName(p.country)].filter(Boolean).join(' · ');
     nm.append(where);
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = usd(p.wage);

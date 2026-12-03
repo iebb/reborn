@@ -285,6 +285,8 @@ for (const [iso, r] of Object.entries(RESIDENT_RATIO)) {
   for (const k of ['wage', 'med', 'inc']) if (e[k] != null) e[k] = +(e[k] * r).toPrecision(4);
   e.wageEst = 2;
 }
+// Pitcairn's wealth is scaled down the same way (it would otherwise show New Zealand's).
+for (const k of ['aw', 'mw']) if (out.PN?.[k]) { out.PN[k] = Math.round(out.PN[k] * RESIDENT_RATIO.PN); out.PN.wEst = 1; }
 // Remote islands pay a premium for nearly everything they import, so a dollar goes less far than in the parent
 // country: its purchasing-power factor is cut by 15% (a rough allowance, not a measured price level).
 for (const iso of ['CX', 'CC', 'NF', 'SJ', 'FK', 'SH', 'PN']) {
