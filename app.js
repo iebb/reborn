@@ -1320,6 +1320,7 @@ function showCard(res) {
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
   if (local) rows.push([tr('spendHere'), e.hh != null ? `≈ ${usd(e.hh * res.ratio)}` : na]);
+  if (e.mw != null) rows.push([tr('medianWealth'), usd(e.mw)]); // national: the middle adult's net worth
   rows.push(
     [tr('economy'), e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : na],
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
