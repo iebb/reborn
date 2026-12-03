@@ -4,7 +4,7 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
 
 - The country is drawn by its share of 2026 births (UN World Population Prospects 2024, via Wikipedia).
 - The spot inside the country is drawn from a 0.1° population grid (GHS-POP 2025) and named after the nearest
-  of the country's main cities (those over 100,000 people, 200 per country at most).
+  of the country's main cities (those over 100,000 people, 1,000 per country at most).
 - Each landing shows household spending and GDP per person (World Bank, nominal US$, scaled locally with
   Kummu et al. district estimates), income, life expectancy and child survival. Its rarity tier is set by
   household spending per person. Countries with no reported figure use estimates (see `tools/build-econ.mjs`).

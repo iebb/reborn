@@ -130,6 +130,9 @@ html, body {
   margin: 8px 0 14px;
   font: 600 30px/1.1 var(--serif);
 }
+/* the place's name in its own script: its own row, 20% smaller than the title */
+.card-native { margin: -10px 0 12px; font: 600 24px/1.2 var(--serif); color: rgba(244, 239, 230, 0.86); }
+.card-native[hidden] { display: none; }
 .card-sub { margin: -8px 0 14px; font-size: 14px; color: var(--dim); }
 .card-sub[hidden] { display: none; }
 .card-title .flag { font-size: 38px; line-height: 1; }
@@ -433,6 +436,7 @@ kbd {
 .tile-stars { font-size: 13px; letter-spacing: 1px; color: var(--tier); }
 .tile-flag { font-size: 34px; line-height: 1.1; }
 .tile-name { font: 600 14px/1.15 var(--serif); max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tile-native { font: 600 11.2px/1.2 var(--serif); color: rgba(244, 239, 230, 0.86); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-sub { font-size: 11px; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-gdp { font-size: 11.5px; color: var(--tier); font-variant-numeric: tabular-nums; }
 .gacha-summary { margin: 16px 0 14px; font-size: 14px; color: var(--ink); min-height: 1.4em; }
@@ -487,6 +491,7 @@ kbd {
   }
   .card-title { font-size: 21px; margin: 5px 0 6px; gap: 9px; }
   .card-title .flag { font-size: 26px; }
+  .card-native { margin: -3px 0 6px; font-size: 16.8px; }
   .card-sub { margin: -2px 0 8px; font-size: 13px; }
   .odds-bar { display: none; }
   .odds-text { margin-top: 0; font-size: 13px; }
@@ -526,7 +531,8 @@ kbd {
   .gacha-box { padding: 14px 12px; }
   .gacha-box h2 { font-size: 22px; margin-bottom: 10px; }
   .gacha-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
-  .tile { aspect-ratio: 5 / 3; }
+  .tile { aspect-ratio: 3 / 2; }
+  .tile-native { font-size: 10.4px; }
   .tile-face { gap: 1px; padding: 5px 8px; }
   .tile-flag { font-size: 20px; line-height: 1.15; }
   .tile-name { font-size: 13px; line-height: 1.25; display: block; white-space: nowrap; }

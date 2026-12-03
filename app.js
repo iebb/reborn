@@ -162,9 +162,9 @@ const plainName = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 const WARD_NAME = /(-gu|-ku|\sdistrict|\sward)(\s*\[.*\])?\s*$/i, WARD_NATIVE = /[区區구]$/;
 
 // Every landing is named after a city, not a region. Each country's candidates are its cities of 100,000+ people
-// (the 200 largest at most; a country with fewer than five such cities fills up with its next largest), and a
+// (the 1,000 largest at most; a country with fewer than five such cities fills up with its next largest), and a
 // landing belongs to the nearest candidate in its country. Runs once the grid and the city list are loaded.
-const CITY_MIN = 100000, CITY_MAX = 200, CITY_FLOOR = 5;
+const CITY_MIN = 100000, CITY_MAX = 1000, CITY_FLOOR = 5;
 function buildCityPlaces() {
   const { w, h, ids, cells, cum, units } = grid;
   const unitAt = (lon, lat) => { // the choice a point falls in, looking a cell or two around for coastal cities
@@ -586,6 +586,7 @@ function makeDart() {
 const Y_AXIS = new THREE.Vector3(0, 1, 0), X_AXIS = new THREE.Vector3(1, 0, 0);
 const qTmp = new THREE.Quaternion(), qCam = new THREE.Quaternion(), aimPoint = new THREE.Vector3();
 const rotY = (a) => new THREE.Quaternion().setFromAxisAngle(Y_AXIS, a);
+const finite3 = (v) => Number.isFinite(v.x + v.y + v.z);
 
 const IDLE_SPIN = reducedMotion ? 0.08 : 0.35; // rad/s
 let autoSpin = true;
@@ -693,6 +694,7 @@ function throwDart(aim, { fast = false } = {}) {
   camera.updateMatrixWorld();
   const home = globeScreen();
   const d = aimToDir(home.cx + ox * home.r, home.cy + oy * home.r);
+  if (!finite3(d)) d.set(0, 0, 1); // no usable aim (window had no size): straight at the middle
   camDist = keepDist;
   const qEnd = alignQuat(p, d);
 
@@ -887,13 +889,18 @@ function addResult(f) {
 
 // Find the city's English Wikipedia article by looking for pages located right at the city.
 const wikiCache = new Map();
-function wikiSearchUrl(res) {
-  return `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(`${res.city.name} ${res.country.name}`)}`;
+// The city a result is about: the one in its title, else the nearest one to the landing spot.
+function cityOf(res) {
+  const c = res.unit?.city;
+  return c ? { name: c[0], lon: c[1], lat: c[2] } : res.city;
 }
-async function wikiUrl(res) {
-  const city = res.city, key = `${city.name}|${city.lon}|${city.lat}`;
+function wikiSearchUrl(city, country) {
+  return `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(`${city.name} ${country.name}`)}`;
+}
+async function wikiUrl(city, country) {
+  const key = `${city.name}|${city.lon}|${city.lat}`;
   if (wikiCache.has(key)) return wikiCache.get(key);
-  let url = wikiSearchUrl(res);
+  let url = wikiSearchUrl(city, country);
   try {
     const api = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${city.lat}%7C${city.lon}&gsradius=10000&gslimit=100&format=json&origin=*`;
     const hits = (await (await fetch(api)).json()).query.geosearch;
@@ -926,9 +933,10 @@ function showCard(res) {
     : tr('tierNone');
   $('card-flag').replaceChildren(flagImg(c.iso));
   $('card-name').textContent = res.title;
-  const subline = [res.native, res.where].filter(Boolean).join(' · ');
-  $('card-sub').textContent = subline;
-  $('card-sub').hidden = !subline;
+  $('card-native').textContent = res.native ?? '';
+  $('card-native').hidden = !res.native;
+  $('card-sub').textContent = res.where;
+  $('card-sub').hidden = !res.where;
   const pct = res.share * 100;
   const pctEl = document.createElement('b');
   pctEl.textContent = pct >= 0.1 ? `${fmt(pct, 2)}%` : `${Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`;
@@ -959,7 +967,6 @@ function showCard(res) {
   $('card-brief').textContent = [
     res.wealth != null && `${rough}${usd(res.wealth)}`,
     e.life != null && tr('briefLife', { n: e.life.toFixed(0) }),
-    res.city && tr(res.city.km < 8 ? 'inCity' : 'nearCity', { city: withNative(res.city.name, res.city.native) }),
   ].filter(Boolean).join(' · ');
   const dl = $('card-stats');
   dl.textContent = '';
@@ -969,17 +976,18 @@ function showCard(res) {
     div.append(dt, dd); dl.append(div);
   }
   // where exactly: nearest city (→ Wikipedia) and the spot itself (→ map)
-  const { lat, lon, city } = res;
+  // links: the city's Wikipedia article, and the exact landing spot on a map
+  const { lat, lon } = res, city = cityOf(res);
   const coords = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
   const osm = `https://www.openstreetmap.org/?mlat=${lat.toFixed(4)}&mlon=${lon.toFixed(4)}#map=9/${lat.toFixed(3)}/${lon.toFixed(3)}`;
   const spot = $('card-spot');
   spot.textContent = '';
   if (city) {
-    const a = link(withNative(city.name, city.native), wikiSearchUrl(res), tr('wikiTitle', { city: city.name }));
-    spot.append(...trParts(city.km < 8 ? 'landedIn' : 'landedKm', { city: a, km: String(Math.round(city.km)) }), ' · ',
-      link(tr('map'), osm, tr('osmTitle', { coords })));
-    wikiUrl(res).then((url) => { a.href = url; });
-  } else spot.append(...trParts('landedAt', { coords: link(coords, osm, tr('osmTitle', { coords })) }));
+    const a = link(tr('wiki'), wikiSearchUrl(city, c), tr('wikiTitle', { city: city.name }));
+    spot.append(a, ' · ');
+    wikiUrl(city, c).then((url) => { a.href = url; });
+  }
+  spot.append(link(tr('map'), osm, tr('osmTitle', { coords })));
   card.hidden = true; void card.offsetWidth; card.hidden = false; // restart the entrance animation
 }
 
@@ -1118,10 +1126,11 @@ function showGacha(pulls) {
     const stars = document.createElement('div'); stars.className = 'tile-stars'; stars.textContent = starsOf(res.tier);
     const flag = document.createElement('div'); flag.className = 'tile-flag'; flag.append(flagImg(res.country.iso));
     const name = document.createElement('div'); name.className = 'tile-name'; name.textContent = res.title;
-    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = [res.native, res.where].filter(Boolean).join(' · '); // native name · province · country
+    const native = document.createElement('div'); native.className = 'tile-native'; native.textContent = res.native ?? '';
+    const sub = document.createElement('div'); sub.className = 'tile-sub'; sub.textContent = res.where; // province · country
     const gdp = document.createElement('div'); gdp.className = 'tile-gdp'; gdp.textContent = usd(res.wealth);
     const face = document.createElement('div'); face.className = 'tile-face';
-    face.append(stars, flag, name, sub, gdp);
+    face.append(stars, flag, name, ...(res.native ? [native] : []), sub, gdp);
     tile.append(face);
     tile.onclick = () => { $('gacha').hidden = true; focusResult(res); };
     grid.append(tile);
@@ -1297,6 +1306,7 @@ canvas.addEventListener('pointercancel', endPointer);
 
 function resize() {
   const w = innerWidth, h = innerHeight;
+  if (!(w > 0 && h > 0)) return; // hidden or zero-size window: keep the last good camera
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   viewShift = compact() && h > w ? Math.round(h * 0.11) : 0;
@@ -1316,6 +1326,12 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   time += dt;
 
+  // One bad number in the globe's rotation or the camera would blank the view for good: recover instead.
+  if (!Number.isFinite(globe.quaternion.x + globe.quaternion.y + globe.quaternion.z + globe.quaternion.w)) globe.quaternion.identity();
+  if (!finite3(camDir)) camDir.copy(HOME_DIR);
+  if (!finite3(camDirTarget)) camDirTarget.copy(HOME_DIR);
+  if (!Number.isFinite(camDist)) camDist = baseDist;
+  if (!Number.isFinite(camTarget)) camTarget = baseDist;
   const ease = 1 - Math.exp(-dt * 3.2);
   camDist += (camTarget - camDist) * ease;
   qTmp.setFromUnitVectors(camDir, camDirTarget);
