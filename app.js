@@ -1431,6 +1431,7 @@ function richerShare(wealth) {
 const tierOf = (wealth) => (wealth == null ? null : TIERS.find((t) => wealth >= t.min));
 const starsOf = (tier) => (tier ? '★'.repeat(tier.stars) : '☆');
 
+const money = (n) => (n >= 10000 ? `$${shortFmt.format(n)}` : `$${fmt(Math.round(n))}`); // short: $1.4M, $12K
 const usd = (n) => {
   if (n == null) return tr('na');
   return n >= 1e6 ? `$${compactFmt.format(n)}` : `$${fmt(Math.round(n))}`; // "$1.2 billion", "$12億"
@@ -1468,6 +1469,31 @@ let maxShare = 0;
 const results = [];
 let shown = null; // the result currently on the card
 
+// Each life's own wealth as an adult. The country's wealth among adults is taken as lognormal: its middle is the
+// median wealth per adult, and its spread comes from the wealth Gini (for a lognormal, Gini = 2Φ(σ/√2) − 1, so
+// σ = √2·Φ⁻¹((1 + G)/2)). A life's place in it is one draw from a normal distribution: `z`.
+function probit(p) { // inverse of the normal CDF (Acklam's approximation)
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  if (p < 0.02425) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - 0.02425) return -probit(1 - p);
+  const q = p - 0.5, r = q * q;
+  return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+function normCdf(z) { // Φ(z), Abramowitz–Stegun
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail = 0.3989422804014327 * Math.exp(-z * z / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z >= 0 ? 1 - tail : tail;
+}
+const randNormal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+function wealthSigma(c) {
+  if (c.wSigma === undefined) c.wSigma = c.econ.mw && c.econ.wg ? Math.SQRT2 * probit((1 + Math.min(c.econ.wg, 99) / 100) / 2) : null;
+  return c.wSigma;
+}
+const fortuneOf = (c, z) => (wealthSigma(c) == null ? null : c.econ.mw * Math.exp(wealthSigma(c) * z));
+
 // Everything the card and lists need to know about one life.
 function makeRecord(f, n) {
   const c = f.country, unit = f.unit;
@@ -1482,7 +1508,9 @@ function makeRecord(f, n) {
     where: sub ? [unit.parent && plainName(unit.parent) !== plainName(sub) && unit.parent, cName(c)].filter(Boolean).join(' · ') : '',
     city: nearestCity(f.lon, f.lat),
     tries: f.tries || 0, beat: f.beat ?? null, // set when this life came from "roll until better"
+    wz: f.wz ?? randNormal(), // where this life falls in its country's spread of wealth
   };
+  res.fortune = fortuneOf(c, res.wz);
   res.tier = tierOf(res.wealth);
   return res;
 }
@@ -1496,30 +1524,31 @@ function addResult(f, quiet) { // quiet: the caller refreshes the stats panel it
 
 // Lives simulated by "roll until": there can be hundreds of thousands, so they are kept as bare numbers (which
 // city, where exactly, which life number) and only turned into full records when one is shown.
-const simLives = { n: 0, cap: 0, pid: null, cidx: null, lon: null, lat: null, num: null, cache: new Map(), rarest: -1 };
+const simLives = { n: 0, cap: 0, pid: null, cidx: null, lon: null, lat: null, num: null, wz: null, cache: new Map(), rarest: -1 };
 function simPush(birth, lifeNo) {
   const S = simLives;
   if (S.n === S.cap) {
     const cap = Math.max(4096, S.cap * 2);
     const grow = (Type, old) => { const a = new Type(cap); if (old) a.set(old); return a; };
     S.pid = grow(Uint16Array, S.pid); S.cidx = grow(Uint16Array, S.cidx);
-    S.lon = grow(Float32Array, S.lon); S.lat = grow(Float32Array, S.lat); S.num = grow(Uint32Array, S.num);
+    S.lon = grow(Float32Array, S.lon); S.lat = grow(Float32Array, S.lat); S.num = grow(Uint32Array, S.num); S.wz = grow(Float32Array, S.wz);
     S.cap = cap;
   }
   const i = S.n++;
   S.pid[i] = birth.unit?.pid ?? 0;
   S.cidx[i] = birth.country.rank - 1;
-  S.lon[i] = birth.lon; S.lat[i] = birth.lat; S.num[i] = lifeNo;
+  S.lon[i] = birth.lon; S.lat[i] = birth.lat; S.num[i] = lifeNo; S.wz[i] = randNormal();
   if (S.rarest < 0 || birth.country.births < countries[S.cidx[S.rarest]].births) S.rarest = i;
   return i;
 }
 const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : countries[simLives.cidx[i]].wealth);
+const simFortune = (i) => fortuneOf(countries[simLives.cidx[i]], simLives.wz[i]) ?? -1;
 const simShare = (i) => shareOf(countries[simLives.cidx[i]], simLives.pid[i] ? grid.places[simLives.pid[i]] : null);
 function simRecord(i) {
   let res = simLives.cache.get(i);
   if (!res) {
     const lon = simLives.lon[i], lat = simLives.lat[i];
-    res = makeRecord({ country: countries[simLives.cidx[i]], unit: simLives.pid[i] ? grid.places[simLives.pid[i]] : null, lon, lat, p: llToVec(lon, lat) }, simLives.num[i]);
+    res = makeRecord({ country: countries[simLives.cidx[i]], unit: simLives.pid[i] ? grid.places[simLives.pid[i]] : null, lon, lat, p: llToVec(lon, lat), wz: simLives.wz[i] }, simLives.num[i]);
     simLives.cache.set(i, res);
   }
   return res;
@@ -1617,6 +1646,7 @@ function showCard(res) {
     [tr(local || c.econ.incEst ? 'incomeEst' : 'income'), e.inc != null ? tr('perYear', { amount: `${local || c.econ.incEst ? '≈ ' : ''}${usd(e.inc * res.ratio)}` }) : na],
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
+  if (res.fortune != null) rows.push([tr('yourWealth'), `${usd(res.fortune)} · ${tr('richerThan', { pct: fmt(Math.min(normCdf(res.wz) * 100, 99.9), 1) })}`]);
   if (e.mw != null) rows.push([tr('medianWealth'), usd(e.mw)]); // national: the middle adult's net worth
   rows.push(
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
@@ -1748,7 +1778,16 @@ function renderList(latest) {
     const order = histSort === 'best' ? topLives(HISTORY_ROWS, (r) => r.wealth ?? -1, simWealth)
       : histSort === 'worst' ? topLives(HISTORY_ROWS, (r) => -(r.wealth ?? Infinity), (i) => -simWealth(i))
       : histSort === 'rare' ? topLives(HISTORY_ROWS, (r) => -r.share, (i) => -simShare(i))
+      : histSort === 'wealth' ? topLives(HISTORY_ROWS, (r) => r.fortune ?? -1, simFortune)
       : topLives(HISTORY_ROWS, (r) => r.n, (i) => simLives.num[i]);
+    if (order.length) { // column headings
+      const head = document.createElement('li');
+      head.className = 'cols';
+      const w1 = document.createElement('b'); w1.textContent = tr('colWage');
+      const w2 = document.createElement('em'); w2.textContent = tr('colWealth');
+      head.append(document.createElement('span'), document.createElement('span'), w1, w2);
+      list.append(head);
+    }
     for (const r of order) {
       const li = document.createElement('li');
       li.dataset.tier = r.tier?.key ?? 'none';
@@ -1759,7 +1798,8 @@ function renderList(latest) {
       const f = document.createElement('span'); f.append(flagImg(r.country.iso));
       const nm = document.createElement('span'); nm.textContent = r.title;
       const b = document.createElement('b'); b.textContent = r.wealth != null ? usd(r.wealth) : starsOf(r.tier);
-      li.append(f, nm, b);
+      const wl = document.createElement('em'); wl.textContent = r.fortune != null ? money(r.fortune) : '–';
+      li.append(f, nm, b, wl);
       const go = () => { if (!flight && !busy) { $('tally').classList.remove('open'); focusResult(r); } };
       li.onclick = go;
       li.onkeydown = (ev) => { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); go(); } };
@@ -1905,7 +1945,7 @@ $('reset').addEventListener('click', reset);
 for (const b of document.querySelectorAll('#tally-tabs button')) b.addEventListener('click', () => { listMode = b.dataset.mode; renderList(); });
 {
   const pick = $('hist-sort');
-  for (const [value, key] of [['recent', 'sortRecent'], ['best', 'sortBest'], ['worst', 'sortWorst'], ['rare', 'sortRare']]) pick.add(new Option(tr(key), value));
+  for (const [value, key] of [['recent', 'sortRecent'], ['best', 'sortBest'], ['worst', 'sortWorst'], ['wealth', 'sortWealth'], ['rare', 'sortRare']]) pick.add(new Option(tr(key), value));
   pick.addEventListener('change', () => { histSort = pick.value; renderList(); });
 }
 $('card-more').addEventListener('click', () => {
@@ -1979,6 +2019,7 @@ function renderRanking() {
   if (rankSort !== 'income') {
     rows = rows.slice();
     if (rankSort === 'rarity') rows.sort((a, b) => a.share - b.share);
+    else if (rankSort === 'wealth') rows.sort((a, b) => (b.country.econ.mw ?? -1) - (a.country.econ.mw ?? -1) || a.rank - b.rank);
     else if (rankSort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name, 'en', { ignorePunctuation: true, sensitivity: 'base' }));
     else rows.sort((a, b) => cName(a.country).localeCompare(cName(b.country), NUM_LOCALE) || a.rank - b.rank);
   }
@@ -1995,13 +2036,14 @@ function renderRanking() {
     nm.append(where);
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = usd(p.inc);
+    const wl = document.createElement('u'); wl.textContent = p.country.econ.mw != null ? money(p.country.econ.mw) : '–'; wl.title = tr('medianWealth');
     const go = document.createElement('button');
     go.type = 'button';
     go.textContent = '▶';
     go.title = tr('rollUntil');
     go.setAttribute('aria-label', `${tr('rollUntil')}: ${p.name}`);
     go.addEventListener('click', () => rollUntilBetter(p.inc, p.name));
-    li.append(rank, nm, share, amount, go);
+    li.append(rank, nm, share, amount, wl, go);
     list.append(li);
   }
   list.scrollTop = 0;
@@ -2012,7 +2054,7 @@ function renderRanking() {
 }
 {
   const pick = $('rank-sort');
-  for (const [value, key] of [['income', 'rankByIncome'], ['rarity', 'rankByRarity'], ['country', 'rankByCountry'], ['name', 'rankByName']]) pick.add(new Option(tr(key), value));
+  for (const [value, key] of [['income', 'rankByIncome'], ['wealth', 'rankByWealth'], ['rarity', 'rankByRarity'], ['country', 'rankByCountry'], ['name', 'rankByName']]) pick.add(new Option(tr(key), value));
   pick.addEventListener('change', () => { rankSort = pick.value; rankPage = 0; renderRanking(); });
   $('rank-prev').addEventListener('click', () => { rankPage--; renderRanking(); });
   $('rank-next').addEventListener('click', () => { rankPage++; renderRanking(); });
