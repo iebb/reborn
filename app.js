@@ -266,6 +266,38 @@ function buildCityPlaces() {
   return places.length - 1;
 }
 
+// United States: regional GDP is a poor guide to what people earn (it put oil-county Bakersfield near the top and
+// Boston barely above average), so US cities use measured metro-area income instead (data/us-metro.json).
+let usMetro = [];
+function applyUsMetro() {
+  const us = grid.places.filter((p) => p && p.pop > 0 && p.country.iso === 'US');
+  if (!us.length || !usMetro.length) return;
+  const byKey = new Map(usMetro.map(([city, state, ratio]) => [`${city}|${state}`, ratio]));
+  const anchors = [];
+  for (const p of us) {
+    const state = /Columbia/.test(p.parent ?? '') ? 'Washington, D.C.' : p.parent;
+    const ratio = byKey.get(`${p.name}|${state}`);
+    if (ratio == null) continue;
+    p.ratio = ratio ** 0.85; // the figures are averages; the median person's income spreads a little less
+    anchors.push(p);
+  }
+  const anchored = new Set(anchors);
+  for (const p of us) {
+    if (anchored.has(p)) continue;
+    // a suburb takes its metro's figure; a city far from any listed metro keeps the model's, held near average
+    const kLon = 111.2 * Math.cos((p.city[2] * Math.PI) / 180);
+    let near = null, best = 60;
+    for (const a of anchors) {
+      const km = Math.hypot((a.city[1] - p.city[1]) * kLon, (a.city[2] - p.city[2]) * 111.2);
+      if (km < best) { best = km; near = a; }
+    }
+    p.ratio = near ? near.ratio : Math.min(Math.max(p.ratio, 0.75), 1.1);
+  }
+  // keep the country's overall level where the national figure puts it
+  const mean = us.reduce((t, p) => t + p.ratio * p.pop, 0) / us.reduce((t, p) => t + p.pop, 0);
+  for (const p of us) p.ratio /= mean;
+}
+
 // ───────────────────────── settings: which cities are in play ─────────────────────────
 // Excluded countries, and an optional area drawn on the globe (only cities inside it can come up).
 const SETTINGS_KEY = 'reborn-settings';
@@ -2118,8 +2150,10 @@ async function boot() {
     loadTex('textures/earth-water.png'),
     loadGrid(),
     loadCities(),
+    fetch('data/us-metro.json', { cache: 'no-cache' }).then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
   ]);
   buildCityPlaces();
+  applyUsMetro();
   buildRanking();
   rebuildPool();
   for (const c of countries) {
