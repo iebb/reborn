@@ -542,9 +542,7 @@ kbd {
   .settings-box { padding: 16px 14px; }
   #ban-list { max-height: 48vh; }
   #rank-list { max-height: 54vh; font-size: 13px; }
-  #rank-list li, .rank-head { grid-template-columns: 30px 1fr 46px 60px 52px 26px; gap: 5px; }
-  .rank-head button { font-size: 9px; letter-spacing: 0.04em; }
-  .rank-head > span { gap: 8px; }
+  #rank-list li { gap: 5px; }
   #rank-list small { display: none; }
   .gh > span:first-of-type { display: none; }
   .gh-stars { padding-left: 0; border-left: 0; }
@@ -700,7 +698,7 @@ kbd {
 }
 #rank-list li, .rank-head { display: grid; grid-template-columns: 44px 1fr 62px 74px 66px 30px; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; }
 .rank-head { gap: 8px; align-items: center; margin-top: 12px; padding: 0 23px 6px 4px; border-bottom: 1px solid var(--faint); }
-.rank-head > span { display: flex; gap: 12px; }
+.rank-head > span { display: flex; gap: 12px; min-width: 0; overflow: hidden; }
 .rank-head button {
   all: unset;
   cursor: pointer;
@@ -850,4 +848,13 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   .card, .tally li.fresh { animation: none; }
+}
+
+/* ── ranking table on phones (after the base rules, so these win) ── */
+@media (max-width: 760px) {
+  #rank-list li, .rank-head { grid-template-columns: 28px minmax(0, 1fr) 46px 58px 54px 26px; gap: 5px; }
+  .rank-head { padding-right: 18px; }
+  .rank-head button { font-size: 9px; letter-spacing: 0.03em; }
+  .rank-head > span { gap: 7px; }
+  #rank-list u { font-size: 11px; }
 }

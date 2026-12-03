@@ -1489,12 +1489,13 @@ function normCdf(z) { // Φ(z), Abramowitz–Stegun
 }
 const randNormal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 function wealthSigma(c) {
-  if (c.wSigma === undefined) c.wSigma = c.econ.mw && c.econ.wg ? Math.SQRT2 * probit((1 + Math.min(c.econ.wg, 99) / 100) / 2) : null;
+  if (c.wSigma === undefined) c.wSigma = c.econ.aw && c.econ.wg ? Math.SQRT2 * probit((1 + Math.min(c.econ.wg, 99) / 100) / 2) : null;
   return c.wSigma;
 }
-// No country publishes wealth by city, so a city's median wealth is an estimate: the country's median scaled by
-// the city's wage relative to the national wage (`local`). Each life is then drawn around its city's median.
-const fortuneOf = (c, z, local = 1) => (wealthSigma(c) == null ? null : c.econ.mw * local * Math.exp(wealthSigma(c) * z));
+// No country publishes wealth by city, so a city's average wealth is an estimate: the country's average scaled by
+// the city's wage relative to the national wage (`local`). Each life is then drawn around its city's figure.
+// The lognormal is placed so that its average is the published average wealth (its middle is then average / e^(σ²/2)).
+const fortuneOf = (c, z, local = 1) => (wealthSigma(c) == null ? null : c.econ.aw * local * Math.exp(wealthSigma(c) * z - wealthSigma(c) ** 2 / 2));
 
 // Everything the card and lists need to know about one life.
 function makeRecord(f, n) {
@@ -1649,7 +1650,7 @@ function showCard(res) {
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
   if (res.fortune != null) rows.push([tr('yourWealth'), `${usd(res.fortune)} · ${tr('richerThan', { pct: fmt(Math.min(normCdf(res.wz) * 100, 99.9), 1) })}`]);
-  if (e.mw != null) rows.push([tr('medianWealth'), `${local ? '≈ ' : ''}${usd(e.mw * res.ratio)}`]); // the middle adult's net worth; estimated for a city
+  if (e.aw != null) rows.push([tr('avgWealth'), `${local || e.wEst ? '≈ ' : ''}${usd(e.aw * res.ratio)}`]); // estimated for a city
   rows.push(
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
     [tr('reach5'), e.u5 != null ? `${fmt(100 - e.u5 / 10, 1)}%` : na],
@@ -1961,7 +1962,7 @@ document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.ta
 let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
 function buildRanking() {
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
-  for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.share = shareOf(p.country, p); p.mw = p.country.econ.mw != null ? p.country.econ.mw * p.ratio : null; }
+  for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.share = shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
   ranking.sort((a, b) => b.inc - a.inc);
   ranking.forEach((p, i) => { p.rank = i + 1; });
 }
@@ -2052,7 +2053,7 @@ function renderRanking() {
     nm.append(where);
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = usd(p.inc);
-    const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('medianWealth');
+    const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('avgWealth');
     const go = document.createElement('button');
     go.type = 'button';
     go.textContent = '▶';
