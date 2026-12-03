@@ -1148,21 +1148,21 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (household spending per person, nominal US dollars),
+// Rarity of a pull = how rich the country is (income per person, nominal US dollars),
 // against fixed dollar cut-offs, so the same spending level always earns the same stars.
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 60000 },
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 25000 },
-  { key: 'SR', stars: 3, color: '#b88cff', min: 8000 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 2500 },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 100000 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 45000 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 15000 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 4000 },
   { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
 ];
-let worldWealth = 0; // birth-weighted average household spending per person
+let worldWealth = 0; // birth-weighted average income per person
 const ratedCountries = [];
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
-    c.wealth = c.econ.hh ?? null;
+    c.wealth = c.econ.inc ?? null;
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -1306,14 +1306,14 @@ function showCard(res) {
     ? [[tr('birthsHere'), `≈ ${approx(c.births * unit.pop / c.gridPop)}`], [tr('peopleHere'), `≈ ${approx(unit.pop)}`]]
     : [[tr('birthsIn', { year }), fmt(c.births)], [tr('pace'), paceOf(c.births)]];
   const local = res.ratio !== 1; // we have a regional GDP estimate for this place
-  const rough = local || c.econ.est ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
+  const rough = local || c.econ.incEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
-    [tr(local ? 'spendHere' : 'spend'), res.wealth != null ? `${rough}${usd(res.wealth)}` : na],
-    local ? [tr('avgOf', { country }), `${c.econ.est ? '≈ ' : ''}${usd(c.wealth)}`]
-      : [tr('income'), e.gni != null ? tr('perYear', { amount: usd(e.gni) }) : na],
+    [tr(local || c.econ.incEst ? 'incomeEst' : 'income'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wealth)}` }) : na],
+    local ? [tr('avgOf', { country }), `${c.econ.incEst ? '≈ ' : ''}${usd(c.wealth)}`]
+      : [tr('spend'), e.hh != null ? `${c.econ.est ? '≈ ' : ''}${usd(e.hh)}` : na],
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
-  if (local) rows.push([tr('incomeEst'), e.gni != null ? `≈ ${tr('perYear', { amount: usd(e.gni * res.ratio) })}` : na]);
+  if (local) rows.push([tr('spendHere'), e.hh != null ? `≈ ${usd(e.hh * res.ratio)}` : na]);
   rows.push(
     [tr('economy'), e.gdp != null && people ? `≈ ${usd(e.gdp * res.ratio * people)}` : na],
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],

@@ -5,9 +5,10 @@ Throw a dart at the globe and be born somewhere on Earth, with the odds real bab
 - The country is drawn by its share of 2026 births (UN World Population Prospects 2024, via Wikipedia).
 - The spot inside the country is drawn from a 0.1° population grid (GHS-POP 2025) and named after the nearest
   of the country's main cities (those over 100,000 people, 1,000 per country at most).
-- Each landing shows household spending and GDP per person (World Bank, nominal US$, scaled locally with
-  Kummu et al. district estimates), income, life expectancy and child survival. Its rarity tier is set by
-  household spending per person. Countries with no reported figure use estimates (see `tools/build-econ.mjs`).
+- Each landing shows income, household spending and GDP per person (World Bank, nominal US$, scaled locally
+  with Kummu et al. district estimates), life expectancy and child survival. Its rarity tier is set by income
+  per person (GNI, with Ireland corrected to its modified GNI). Places with no reported figure use estimates
+  (see `tools/build-econ.mjs`).
 
 The interface is available in ten languages (English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch,
 Português, Русский); the strings live in `i18n.js`. It follows the browser's language and can be switched from the picker.
