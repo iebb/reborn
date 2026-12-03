@@ -546,40 +546,80 @@ function updateTiles(dt) {
 
 // ───────────────────────── dart ─────────────────────────
 
-const dartMats = {
-  steel: new THREE.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 0.9, roughness: 0.25 }),
-  brass: new THREE.MeshStandardMaterial({ color: 0xc9973f, metalness: 0.85, roughness: 0.35 }),
-  shaft: new THREE.MeshStandardMaterial({ color: 0x1b1d24, metalness: 0.3, roughness: 0.5 }),
-  flight: new THREE.MeshStandardMaterial({ color: 0xff5a4d, roughness: 0.6, side: THREE.DoubleSide, emissive: 0x5a120c }),
-};
-const dartGeo = (() => {
+// One merged, vertex-coloured mesh per dart (a single draw call), so thousands can stay in the globe.
+const dartMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
+const dartGeometry = (() => {
   const along = (g) => g.rotateX(Math.PI / 2); // cylinder axis Y → Z, tip towards +Z
-  const tip = along(new THREE.ConeGeometry(0.007, 0.1, 12)).translate(0, 0, -0.05);
-  const barrel = along(new THREE.CylinderGeometry(0.017, 0.013, 0.15, 16)).translate(0, 0, -0.175);
-  const shaft = along(new THREE.CylinderGeometry(0.006, 0.008, 0.12, 10)).translate(0, 0, -0.31);
   const s = new THREE.Shape();
   s.moveTo(-0.3, 0); s.lineTo(-0.36, 0.055); s.lineTo(-0.47, 0.06); s.lineTo(-0.44, 0);
   s.lineTo(-0.47, -0.06); s.lineTo(-0.36, -0.055); s.closePath();
   const flightA = new THREE.ShapeGeometry(s).rotateY(-Math.PI / 2); // shape x → z
-  const flightB = flightA.clone().rotateZ(Math.PI / 2);
-  return { tip, barrel, shaft, flightA, flightB };
+  const parts = [
+    [along(new THREE.ConeGeometry(0.007, 0.1, 12)).translate(0, 0, -0.05), 0xdfe4ea],            // steel tip
+    [along(new THREE.CylinderGeometry(0.017, 0.013, 0.15, 16)).translate(0, 0, -0.175), 0xc9973f], // brass barrel
+    [along(new THREE.CylinderGeometry(0.006, 0.008, 0.12, 10)).translate(0, 0, -0.31), 0x1b1d24],  // shaft
+    [flightA, 0xff5a4d], [flightA.clone().rotateZ(Math.PI / 2), 0xff5a4d],                        // flights
+  ];
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  for (const [g, hex] of parts) {
+    const flat = g.toNonIndexed();
+    pos.push(...flat.attributes.position.array);
+    nor.push(...flat.attributes.normal.array);
+    c.set(hex);
+    for (let i = 0; i < flat.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
 })();
 
 // Origin is the very tip; the dart points along +Z (so lookAt aims it).
 function makeDart() {
   const dart = new THREE.Group();
-  const inner = new THREE.Group();
-  inner.add(
-    new THREE.Mesh(dartGeo.tip, dartMats.steel),
-    new THREE.Mesh(dartGeo.barrel, dartMats.brass),
-    new THREE.Mesh(dartGeo.shaft, dartMats.shaft),
-    new THREE.Mesh(dartGeo.flightA, dartMats.flight),
-    new THREE.Mesh(dartGeo.flightB, dartMats.flight),
-  );
+  const inner = new THREE.Mesh(dartGeometry, dartMaterial);
   dart.add(inner);
   dart.userData.inner = inner;
   return dart;
 }
+
+// Every landing point, as one cloud of round dots that keep their size on screen at any zoom. They are never
+// removed (only Reset clears them), however many lives there are.
+const dots = (() => {
+  let cap = 4096, count = 0;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(16, 16, 14, 0, Math.PI * 2); cx.fill();
+  cx.lineWidth = 3; cx.strokeStyle = 'rgba(20, 16, 10, 0.9)'; cx.stroke();
+  const material = new THREE.PointsMaterial({
+    size: 7 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, map: new THREE.CanvasTexture(cv), alphaTest: 0.5,
+  });
+  const geometry = new THREE.BufferGeometry();
+  const alloc = () => {
+    const old = geometry.attributes;
+    const pos = new Float32Array(cap * 3), col = new Float32Array(cap * 3);
+    if (old.position) { pos.set(old.position.array); col.set(old.color.array); }
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  };
+  alloc();
+  geometry.setDrawRange(0, 0);
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  globe.add(points);
+  return {
+    add(p, color) {
+      if (count === cap) { cap *= 2; alloc(); }
+      geometry.attributes.position.setXYZ(count, p.x * 1.004, p.y * 1.004, p.z * 1.004);
+      geometry.attributes.color.setXYZ(count, color.r, color.g, color.b);
+      geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
+      geometry.setDrawRange(0, ++count);
+    },
+    clear() { count = 0; geometry.setDrawRange(0, 0); },
+  };
+})();
 
 // ───────────────────────── state ─────────────────────────
 
@@ -754,11 +794,7 @@ function stepFlight(dt) {
 function addImpact(res, p, dart) {
   const normal = p.clone();
   const color = new THREE.Color(res.tier?.color ?? '#ffb547');
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.011, 20), new THREE.MeshBasicMaterial({ color }));
-  dot.position.copy(normal).multiplyScalar(1.004);
-  dot.lookAt(normal.clone().multiplyScalar(2));
-  globe.add(dot);
-  dart.userData.dot = dot;
+  dots.add(normal, color);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.03, 0.038, 48),
     new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
@@ -770,10 +806,10 @@ function addImpact(res, p, dart) {
   rings.push({ mesh: ring, t: 0 });
 }
 
-const MAX_DARTS = 320; // darts kept stuck in the globe; older ones are removed (their lives stay in History)
+const MAX_DARTS = 2000; // darts kept stuck in the globe; beyond that the oldest go, but their landing dots stay
 function keepDart(dart) {
   landed.push(dart);
-  if (landed.length > MAX_DARTS) { const old = landed.shift(); globe.remove(old); if (old.userData.dot) globe.remove(old.userData.dot); }
+  if (landed.length > MAX_DARTS) globe.remove(landed.shift());
 }
 
 // Big rolls: every dart is thrown at once and flies its own curve to its own birthplace. The globe holds still
@@ -1180,7 +1216,8 @@ function renderList(latest) {
 
 function reset() {
   if (flight || busy) return;
-  for (const d of landed) { globe.remove(d); globe.remove(d.userData.dot); }
+  for (const d of landed) globe.remove(d);
+  dots.clear();
   landed.length = 0;
   for (const r of rings) globe.remove(r.mesh);
   rings.length = 0;
@@ -1463,11 +1500,11 @@ function tick() {
   const zf = THREE.MathUtils.clamp((camDist - 1) / (baseDist - 1), 0.001, 1);
   if (overlayMesh) overlayMesh.material.opacity = THREE.MathUtils.clamp(0.3 + (camDist - 1) * 1.4, 0.3, 1); // let the imagery show through up close
   // more than 20 darts in the globe: all of them shrink so the map stays readable
-  const crowd = landed.length > 20 ? Math.max(0.42, Math.sqrt(20 / landed.length)) : 1;
+  // (only in the pulled-back view: zoomed in there are few on screen, and they keep their size)
+  const crowd = 1 + ((landed.length > 20 ? Math.max(0.42, Math.sqrt(20 / landed.length)) : 1) - 1) * zf;
   for (const d of landed) {
     if (d === flight?.dart) continue;
     d.scale.setScalar(d.userData.size * zf * crowd);
-    d.userData.dot?.scale.setScalar(Math.min(zf * 2.2, 1));
   }
 
   if (volley.length) stepVolley(dt);
