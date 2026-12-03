@@ -770,13 +770,13 @@ function land(f) {
 
 const ECON = window.ECON_DATA ?? {};
 // Rarity of a pull = how rich the country is (household spending per person, nominal US dollars),
-// ranked against every baby born that year: "how many newborns land somewhere richer than this?"
+// against fixed dollar cut-offs, so the same spending level always earns the same stars.
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', richer: 0.01 },
-  { key: 'SSR', stars: 4, color: '#ffc94a', richer: 0.05 },
-  { key: 'SR', stars: 3, color: '#b88cff', richer: 0.15 },
-  { key: 'R', stars: 2, color: '#5fb0ff', richer: 0.5 },
-  { key: 'N', stars: 1, color: '#9aa3b2', richer: Infinity },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 40000 },
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 20000 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 8000 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 2500 },
+  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
 ];
 let worldWealth = 0; // birth-weighted average household spending per person
 const ratedCountries = [];
@@ -800,7 +800,7 @@ function richerShare(wealth) {
   const c = ratedCountries.find((k) => k.wealth <= wealth);
   return c ? c.richerBefore : 1;
 }
-const tierOf = (wealth) => (wealth == null ? null : TIERS.find((t) => richerShare(wealth) < t.richer));
+const tierOf = (wealth) => (wealth == null ? null : TIERS.find((t) => wealth >= t.min));
 const starsOf = (tier) => (tier ? '★'.repeat(tier.stars) : '☆');
 
 const usd = (n) => {
