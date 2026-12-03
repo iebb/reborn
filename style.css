@@ -91,6 +91,23 @@ html, body {
   vertical-align: top;
 }
 .lang:hover { color: var(--ink); }
+.set-btn {
+  all: unset;
+  pointer-events: auto;
+  box-sizing: border-box;
+  margin: 10px 0 0 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  color: var(--dim);
+  font: 15px/1.25 var(--sans);
+  cursor: pointer;
+  vertical-align: top;
+}
+.set-btn:hover { color: var(--ink); }
+.set-btn.on { color: #8fe0ff; border-color: rgba(120, 220, 255, 0.55); } /* a filter is active */
+#scene.drawing { cursor: crosshair; }
 .gh svg { width: 14px; height: 14px; }
 .gh-stars { padding-left: 7px; border-left: 1px solid var(--faint); color: var(--amber); font-variant-numeric: tabular-nums; }
 .gh-stars[hidden] { display: none; }
@@ -507,9 +524,16 @@ kbd {
   .brand { top: calc(12px + env(safe-area-inset-top)); left: 14px; max-width: 60vw; }
   .brand h1 { font-size: 28px; }
   .brand p { display: none; }
-  .brand { display: flex; align-items: center; gap: 10px; }
+  /* title on its own line, the small pills in a row under it: nothing collides with the lives chip */
+  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw - 28px); }
+  .brand h1 { flex-basis: 100%; }
+  .gh { white-space: nowrap; }
   .gh { margin-top: 0; padding: 3px 8px 3px 6px; font-size: 11px; }
-  .lang { margin: 0; padding: 3px 8px; font-size: 11px; max-width: 30vw; }
+  .lang { margin: 0; padding: 3px 8px; font-size: 11px; max-width: 26vw; }
+  .set-btn { margin: 0; padding: 2px 8px; font-size: 14px; }
+  .set-area { display: none; } /* drawing an area needs a mouse */
+  .settings-box { padding: 16px 14px; }
+  #ban-list { max-height: 48vh; }
   .gh > span:first-of-type { display: none; }
   .gh-stars { padding-left: 0; border-left: 0; }
   .hint { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); font-size: 12px; max-width: 92vw; }
@@ -522,9 +546,11 @@ kbd {
   .tally-head span::after { content: " ▾"; font-size: 10px; color: var(--dim); }
   .tally > :not(.tally-head), .tally-head button { display: none; }
   .tally.open { left: 12px; padding: 12px 14px; }
-  .tally.open > :not(.tally-head):not([hidden]) { display: revert; }
-  .tally.open .pull:not([hidden]) { display: grid; }
-  .tally.open .tier-row { display: flex; }
+  .tally.open > .avg-line { display: block; }
+  .tally.open > ol { display: block; min-height: 132px; }
+  .tally.open > .tally-tabs { display: flex; }
+  .tally.open > .pull:not([hidden]) { display: grid; }
+  .tally.open > .tier-row { display: flex; }
   .tally.open .tally-tabs { display: flex; }
   .tally.open .tally-head button { display: revert; }
   .tally.open .tally-head span::after { content: " ▴"; }
@@ -599,6 +625,78 @@ kbd {
   .gacha-grid.mid .tile-gdp, .gacha-grid.dense .tile-gdp { font-size: 9px; }
   .gacha-grid.mid .tile-native, .gacha-grid.mid .tile-sub { display: none; }
 }
+
+/* ── settings ── */
+.settings-box { width: min(520px, 100%); text-align: left; display: flex; flex-direction: column; }
+.settings-box h2 { text-align: center; margin-bottom: 6px; }
+.settings-box h3 { margin: 16px 0 6px; font: 600 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); }
+.settings-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--dim); }
+.set-summary { text-align: center; color: var(--ink) !important; }
+.set-row { display: flex; gap: 8px; align-items: center; }
+.set-row button, .drawbar button {
+  font: 600 13px var(--sans);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.set-row button:hover, .drawbar button:hover { background: rgba(40, 50, 80, 0.8); }
+.set-row button:disabled, .drawbar button:disabled { opacity: 0.4; cursor: default; }
+.set-row button[hidden] { display: none; }
+.set-row input {
+  flex: 1;
+  min-width: 0;
+  font: 14px var(--sans);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--faint);
+  background: rgba(244, 239, 230, 0.06);
+  outline: none;
+}
+.set-row input:focus { border-color: rgba(244, 239, 230, 0.45); }
+#ban-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0 8px 0 0;
+  max-height: min(38vh, 320px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 239, 230, 0.22) transparent;
+  font-size: 14px;
+}
+#ban-list label { display: grid; grid-template-columns: 18px 22px 1fr auto; gap: 9px; align-items: center; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
+#ban-list label:hover { background: rgba(244, 239, 230, 0.07); }
+#ban-list input { accent-color: var(--coral); width: 15px; height: 15px; margin: 0; }
+#ban-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ban-list em { font-style: normal; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#ban-list input:checked ~ span { text-decoration: line-through; color: var(--dim); }
+.settings-box .gacha-actions { margin-top: 16px; }
+
+.drawbar {
+  position: fixed;
+  left: 50%;
+  top: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid rgba(120, 220, 255, 0.5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 13.5px;
+  color: var(--ink);
+  max-width: calc(100vw - 24px);
+  z-index: 4;
+}
+.drawbar[hidden] { display: none; }
+.drawbar .primary { background: linear-gradient(135deg, var(--coral), #ff8a3d); border-color: transparent; color: #1a0b06; }
 
 /* ── large screens: everything a size up ── */
 @media (min-width: 1500px) and (min-height: 860px) {

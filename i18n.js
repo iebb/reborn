@@ -38,6 +38,7 @@
       loadError: 'Could not load the globe — serve this folder over http: python3 -m http.server 4173',
       shareX: 'Share on X', shareLife: 'In another life I was born in {place}: {stars} {amount} a year per person. Where would you land?', shareRoll: 'I lived {n} lives. Best: {place} ({amount}). {counts}',
       sortBy: 'Sort', sortRecent: 'Newest', sortBest: 'Richest', sortWorst: 'Poorest', sortRare: 'Rarest',
+      settings: 'Settings', area: 'Area', areaAbout: 'Draw a shape on the globe: only cities inside it can come up.', drawArea: 'Draw an area', clearArea: 'Remove area', areaHint: 'Click the globe to add corners. Double-click or press Enter to finish.', done: 'Done', undo: 'Undo', cancel: 'Cancel', bannedCountries: 'Excluded countries', searchCountries: 'Search countries', clearAll: 'Clear all', inPlay: '{n} cities in play · {pct}% of all births', noneInPlay: 'No city matches your settings',
       cBirths: 'Birth numbers: UN World Population Prospects 2024 via', cWorld: '{n} births worldwide',
       cPop: 'Where people live', cBounds: 'Boundaries', cCities: 'Cities', cEcon: 'Economy',
       cImagery: 'Close-up imagery', cFlags: 'Flags',
@@ -72,6 +73,7 @@
       loadError: '无法加载地球 — 请通过 http 提供此文件夹：python3 -m http.server 4173',
       shareX: '分享到 X', shareLife: '另一次人生，我出生在{place}：{stars} 每人每年 {amount}。你会落在哪里？', shareRoll: '我活了 {n} 次。最佳：{place}（{amount}）。{counts}',
       sortBy: '排序', sortRecent: '最新', sortBest: '最富', sortWorst: '最穷', sortRare: '最稀有',
+      settings: '设置', area: '区域', areaAbout: '在地球上画一个形状：只有其中的城市会被抽到。', drawArea: '绘制区域', clearArea: '移除区域', areaHint: '点击地球添加顶点。双击或按 Enter 完成。', done: '完成', undo: '撤销', cancel: '取消', bannedCountries: '排除的国家', searchCountries: '搜索国家', clearAll: '全部清除', inPlay: '{n} 个城市参与 · 占全球出生数的 {pct}%', noneInPlay: '没有符合设置的城市',
       cBirths: '出生数据：联合国《世界人口展望 2024》，来自', cWorld: '全球 {n} 人出生',
       cPop: '人口分布', cBounds: '边界', cCities: '城市', cEcon: '经济',
       cImagery: '近景影像', cFlags: '旗帜',
@@ -106,6 +108,7 @@
       loadError: '無法載入地球 — 請透過 http 提供此資料夾：python3 -m http.server 4173',
       shareX: '分享到 X', shareLife: '另一次人生，我出生在{place}：{stars} 每人每年 {amount}。你會落在哪裡？', shareRoll: '我活了 {n} 次。最佳：{place}（{amount}）。{counts}',
       sortBy: '排序', sortRecent: '最新', sortBest: '最富', sortWorst: '最窮', sortRare: '最稀有',
+      settings: '設定', area: '區域', areaAbout: '在地球上畫一個形狀：只有其中的城市會被抽到。', drawArea: '繪製區域', clearArea: '移除區域', areaHint: '點選地球新增頂點。按兩下或按 Enter 完成。', done: '完成', undo: '復原', cancel: '取消', bannedCountries: '排除的國家', searchCountries: '搜尋國家', clearAll: '全部清除', inPlay: '{n} 個城市參與 · 佔全球出生數的 {pct}%', noneInPlay: '沒有符合設定的城市',
       cBirths: '出生資料：聯合國《世界人口展望 2024》，來自', cWorld: '全球 {n} 人出生',
       cPop: '人口分布', cBounds: '邊界', cCities: '城市', cEcon: '經濟',
       cImagery: '近景影像', cFlags: '旗幟',
@@ -139,6 +142,7 @@
       loadError: '地球を読み込めません — このフォルダを http で配信してください：python3 -m http.server 4173',
       shareX: 'X でシェア', shareLife: '別の人生では{place}に生まれました：{stars} 1人あたり年{amount}。あなたはどこに生まれる？', shareRoll: '{n}回の人生を生きました。最高は{place}（{amount}）。{counts}',
       sortBy: '並べ替え', sortRecent: '新しい順', sortBest: '豊かな順', sortWorst: '貧しい順', sortRare: 'レア順',
+      settings: '設定', area: 'エリア', areaAbout: '地球上に図形を描くと、その中の都市だけが出るようになります。', drawArea: 'エリアを描く', clearArea: 'エリアを削除', areaHint: '地球をクリックして頂点を追加。ダブルクリックか Enter で完了。', done: '完了', undo: '元に戻す', cancel: 'キャンセル', bannedCountries: '除外する国', searchCountries: '国を検索', clearAll: 'すべて解除', inPlay: '対象 {n} 都市 · 全出生数の{pct}%', noneInPlay: '設定に合う都市がありません',
       cBirths: '出生数：国連 世界人口推計 2024（出典', cWorld: '世界の出生数 {n}',
       cPop: '人口分布', cBounds: '境界', cCities: '都市', cEcon: '経済',
       cImagery: '近景画像', cFlags: '国旗',
@@ -172,6 +176,7 @@
       loadError: '지구를 불러올 수 없습니다 — 이 폴더를 http로 제공하세요: python3 -m http.server 4173',
       shareX: 'X에 공유', shareLife: '다른 인생에서 나는 {place}에서 태어났습니다: {stars} 1인당 연 {amount}. 당신은 어디에 떨어질까요?', shareRoll: '{n}번의 인생을 살았습니다. 최고: {place} ({amount}). {counts}',
       sortBy: '정렬', sortRecent: '최신순', sortBest: '부유한 순', sortWorst: '가난한 순', sortRare: '희귀한 순',
+      settings: '설정', area: '영역', areaAbout: '지구 위에 도형을 그리면 그 안의 도시만 나옵니다.', drawArea: '영역 그리기', clearArea: '영역 삭제', areaHint: '지구를 클릭해 꼭짓점을 추가하세요. 더블클릭하거나 Enter를 누르면 완료됩니다.', done: '완료', undo: '실행 취소', cancel: '취소', bannedCountries: '제외할 나라', searchCountries: '나라 검색', clearAll: '모두 해제', inPlay: '대상 도시 {n}곳 · 전체 출생의 {pct}%', noneInPlay: '설정에 맞는 도시가 없습니다',
       cBirths: '출생 통계: 유엔 세계인구전망 2024, 출처', cWorld: '전 세계 출생 {n}명',
       cPop: '인구 분포', cBounds: '경계', cCities: '도시', cEcon: '경제',
       cImagery: '근접 영상', cFlags: '국기',
@@ -206,6 +211,7 @@
       loadError: 'No se pudo cargar el globo — sirve esta carpeta por http: python3 -m http.server 4173',
       shareX: 'Compartir en X', shareLife: 'En otra vida nací en {place}: {stars} {amount} al año por persona. ¿Dónde caerías tú?', shareRoll: 'Viví {n} vidas. La mejor: {place} ({amount}). {counts}',
       sortBy: 'Ordenar', sortRecent: 'Recientes', sortBest: 'Más ricas', sortWorst: 'Más pobres', sortRare: 'Más raras',
+      settings: 'Ajustes', area: 'Zona', areaAbout: 'Dibuja una forma en el globo: solo saldrán las ciudades que queden dentro.', drawArea: 'Dibujar una zona', clearArea: 'Quitar la zona', areaHint: 'Haz clic en el globo para añadir vértices. Doble clic o Intro para terminar.', done: 'Listo', undo: 'Deshacer', cancel: 'Cancelar', bannedCountries: 'Países excluidos', searchCountries: 'Buscar países', clearAll: 'Quitar todos', inPlay: '{n} ciudades en juego · {pct}% de todos los nacimientos', noneInPlay: 'Ninguna ciudad cumple tus ajustes',
       cBirths: 'Nacimientos: Perspectivas de la Población Mundial 2024 (ONU) vía', cWorld: '{n} nacimientos en el mundo',
       cPop: 'Dónde vive la gente', cBounds: 'Fronteras', cCities: 'Ciudades', cEcon: 'Economía',
       cImagery: 'Imágenes de cerca', cFlags: 'Banderas',
@@ -240,6 +246,7 @@
       loadError: 'Impossible de charger le globe — servez ce dossier en http : python3 -m http.server 4173',
       shareX: 'Partager sur X', shareLife: 'Dans une autre vie, je suis né à {place} : {stars} {amount} par an et par personne. Et vous, où tomberiez-vous ?', shareRoll: 'J\'ai vécu {n} vies. La meilleure : {place} ({amount}). {counts}',
       sortBy: 'Trier', sortRecent: 'Récentes', sortBest: 'Plus riches', sortWorst: 'Plus pauvres', sortRare: 'Plus rares',
+      settings: 'Réglages', area: 'Zone', areaAbout: 'Tracez une forme sur le globe : seules les villes à l\'intérieur pourront sortir.', drawArea: 'Tracer une zone', clearArea: 'Supprimer la zone', areaHint: 'Cliquez sur le globe pour ajouter des sommets. Double-clic ou Entrée pour terminer.', done: 'Terminer', undo: 'Annuler le point', cancel: 'Annuler', bannedCountries: 'Pays exclus', searchCountries: 'Rechercher un pays', clearAll: 'Tout effacer', inPlay: '{n} villes en jeu · {pct} % de toutes les naissances', noneInPlay: 'Aucune ville ne correspond à vos réglages',
       cBirths: 'Naissances : Perspectives de la population mondiale 2024 (ONU) via', cWorld: '{n} naissances dans le monde',
       cPop: 'Répartition de la population', cBounds: 'Frontières', cCities: 'Villes', cEcon: 'Économie',
       cImagery: 'Imagerie rapprochée', cFlags: 'Drapeaux',
@@ -274,6 +281,7 @@
       loadError: 'Globus konnte nicht geladen werden — diesen Ordner über http bereitstellen: python3 -m http.server 4173',
       shareX: 'Auf X teilen', shareLife: 'In einem anderen Leben wurde ich in {place} geboren: {stars} {amount} pro Kopf und Jahr. Wo würdest du landen?', shareRoll: 'Ich habe {n} Leben gelebt. Das beste: {place} ({amount}). {counts}',
       sortBy: 'Sortieren', sortRecent: 'Neueste', sortBest: 'Reichste', sortWorst: 'Ärmste', sortRare: 'Seltenste',
+      settings: 'Einstellungen', area: 'Gebiet', areaAbout: 'Zeichne eine Form auf den Globus: Nur Städte darin können vorkommen.', drawArea: 'Gebiet zeichnen', clearArea: 'Gebiet entfernen', areaHint: 'Klicke auf den Globus, um Eckpunkte zu setzen. Doppelklick oder Enter zum Abschließen.', done: 'Fertig', undo: 'Rückgängig', cancel: 'Abbrechen', bannedCountries: 'Ausgeschlossene Länder', searchCountries: 'Länder suchen', clearAll: 'Alle entfernen', inPlay: '{n} Städte im Spiel · {pct} % aller Geburten', noneInPlay: 'Keine Stadt passt zu deinen Einstellungen',
       cBirths: 'Geburtenzahlen: UN World Population Prospects 2024 über', cWorld: '{n} Geburten weltweit',
       cPop: 'Bevölkerungsverteilung', cBounds: 'Grenzen', cCities: 'Städte', cEcon: 'Wirtschaft',
       cImagery: 'Nahaufnahmen', cFlags: 'Flaggen',
@@ -308,6 +316,7 @@
       loadError: 'Não foi possível carregar o globo — sirva esta pasta por http: python3 -m http.server 4173',
       shareX: 'Compartilhar no X', shareLife: 'Em outra vida nasci em {place}: {stars} {amount} por ano por pessoa. Onde você cairia?', shareRoll: 'Vivi {n} vidas. A melhor: {place} ({amount}). {counts}',
       sortBy: 'Ordenar', sortRecent: 'Recentes', sortBest: 'Mais ricas', sortWorst: 'Mais pobres', sortRare: 'Mais raras',
+      settings: 'Configurações', area: 'Área', areaAbout: 'Desenhe uma forma no globo: só as cidades dentro dela poderão sair.', drawArea: 'Desenhar uma área', clearArea: 'Remover área', areaHint: 'Clique no globo para adicionar vértices. Clique duas vezes ou pressione Enter para terminar.', done: 'Concluir', undo: 'Desfazer', cancel: 'Cancelar', bannedCountries: 'Países excluídos', searchCountries: 'Buscar países', clearAll: 'Limpar tudo', inPlay: '{n} cidades em jogo · {pct}% de todos os nascimentos', noneInPlay: 'Nenhuma cidade corresponde às suas configurações',
       cBirths: 'Nascimentos: Perspectivas da População Mundial 2024 (ONU) via', cWorld: '{n} nascimentos no mundo',
       cPop: 'Onde as pessoas vivem', cBounds: 'Fronteiras', cCities: 'Cidades', cEcon: 'Economia',
       cImagery: 'Imagens de perto', cFlags: 'Bandeiras',
@@ -342,6 +351,7 @@
       loadError: 'Не удалось загрузить глобус — раздайте эту папку по http: python3 -m http.server 4173',
       shareX: 'Поделиться в X', shareLife: 'В другой жизни я родился здесь: {place}. {stars} {amount} в год на человека. А куда попадёте вы?', shareRoll: 'Я прожил жизней: {n}. Лучшая: {place} ({amount}). {counts}',
       sortBy: 'Сортировка', sortRecent: 'Новые', sortBest: 'Богатые', sortWorst: 'Бедные', sortRare: 'Редкие',
+      settings: 'Настройки', area: 'Область', areaAbout: 'Нарисуйте фигуру на глобусе: выпадать будут только города внутри неё.', drawArea: 'Нарисовать область', clearArea: 'Убрать область', areaHint: 'Нажимайте на глобус, чтобы добавлять вершины. Двойной щелчок или Enter — готово.', done: 'Готово', undo: 'Отменить точку', cancel: 'Отмена', bannedCountries: 'Исключённые страны', searchCountries: 'Поиск стран', clearAll: 'Очистить всё', inPlay: 'Городов в игре: {n} · {pct}% всех рождений', noneInPlay: 'Нет городов, подходящих под настройки',
       cBirths: 'Рождаемость: «Мировые демографические перспективы — 2024» ООН, источник —', cWorld: 'рождений в мире: {n}',
       cPop: 'Расселение', cBounds: 'Границы', cCities: 'Города', cEcon: 'Экономика',
       cImagery: 'Снимки вблизи', cFlags: 'Флаги',
@@ -393,6 +403,7 @@
     document.title = t('title');
     for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n, vars);
     for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle, vars);
+    for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder, vars);
     for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria, vars));
   }
 

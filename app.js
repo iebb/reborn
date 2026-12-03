@@ -238,8 +238,97 @@ function buildCityPlaces() {
     }
     for (const p of chosen) p.ratio = p.pop > 0 ? p.ratio / p.pop : 1;
   }
-  Object.assign(grid, { places, pidK, pid });
+  // each city's cells, grouped, with running population: lets a birth be drawn straight from a chosen city
+  const fill = new Uint32Array(places.length + 1);
+  for (let k = 0; k < cells.length; k++) if (pidK[k]) fill[pidK[k]]++;
+  let acc = 0;
+  for (let i = 1; i < places.length; i++) { places[i].s = acc; acc += fill[i]; places[i].e = acc; fill[i] = places[i].s; }
+  const placeCells = new Uint32Array(acc), placeCum = new Float64Array(acc);
+  for (const u of units) {
+    for (let k = u.a; k < u.b; k++) {
+      const id = pidK[k];
+      if (!id) continue;
+      const at = fill[id]++;
+      placeCells[at] = cells[k];
+      placeCum[at] = cum[k] - (k > u.a ? cum[k - 1] : 0);
+    }
+  }
+  for (let i = 1; i < places.length; i++) for (let j = places[i].s + 1; j < places[i].e; j++) placeCum[j] += placeCum[j - 1];
+  Object.assign(grid, { places, pidK, pid, placeCells, placeCum });
   return places.length - 1;
+}
+
+// ───────────────────────── settings: which cities are in play ─────────────────────────
+// Excluded countries, and an optional area drawn on the globe (only cities inside it can come up).
+const SETTINGS_KEY = 'reborn-settings';
+const settings = { banned: new Set(), area: null };
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
+  if (saved) {
+    settings.banned = new Set(saved.banned ?? []);
+    settings.area = Array.isArray(saved.area) && saved.area.length >= 3 ? saved.area : null;
+  }
+} catch { /* storage blocked or corrupt: start clean */ }
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ banned: [...settings.banned], area: settings.area })); } catch { /* storage blocked */ }
+}
+// A drawn ring as a polygon whose inside is the smaller side, whichever way round it was drawn.
+function areaGeo(ring) {
+  const geo = { type: 'Polygon', coordinates: [[...ring, ring[0]]] };
+  if (d3.geoArea(geo) > 2 * Math.PI) geo.coordinates[0].reverse();
+  return geo;
+}
+let drawing = null; // { pts: [[lon, lat], …] } while an area is being drawn
+
+// Everything a dart can currently be named after, weighted by births: cities, plus the few countries that have
+// no city list of their own. Rebuilt whenever the settings change.
+const pool = { items: [], cum: [], total: 0, cities: 0, share: 0 };
+function rebuildPool() {
+  const area = settings.area ? areaGeo(settings.area) : null;
+  const withCities = new Set();
+  const items = [], cum = [];
+  let acc = 0, cities = 0;
+  for (const p of grid.places) {
+    if (!p) continue;
+    withCities.add(p.country);
+    if (p.pop <= 0 || settings.banned.has(p.country.iso)) continue;
+    if (area && !d3.geoContains(area, [p.city[1], p.city[2]])) continue;
+    acc += (p.country.births * p.pop) / p.country.gridPop;
+    items.push(p); cum.push(acc); cities++;
+  }
+  if (!area) {
+    for (const c of countries) {
+      if (withCities.has(c) || settings.banned.has(c.iso)) continue;
+      acc += c.births;
+      items.push(c); cum.push(acc);
+    }
+  }
+  Object.assign(pool, { items, cum, total: acc, cities, share: acc / total });
+  const empty = !items.length;
+  document.querySelector('#hint [data-i18n="hint1"]').textContent = tr(empty ? 'noneInPlay' : 'hint1');
+  document.querySelector('#hint [data-i18n="hint2"]').textContent = empty ? '' : tr('hint2');
+  if (empty) $('hint').classList.remove('gone');
+  $('settings-open').classList.toggle('on', settings.banned.size > 0 || !!settings.area);
+}
+
+// One birth: a city in play (by its share of births), then a spot in its area (by where people live).
+function drawBirth() {
+  const n = pool.items.length;
+  if (!n) return null;
+  const r = Math.random() * pool.total;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (pool.cum[mid] > r) hi = mid; else lo = mid + 1; }
+  const it = pool.items[lo];
+  if (!it.city) return { country: it, ...samplePlace(it) }; // a country without a city list
+  const target = Math.random() * it.pop;
+  let a = it.s, b = it.e - 1;
+  while (a < b) { const mid = (a + b) >> 1; if (grid.placeCum[mid] > target) b = mid; else a = mid + 1; }
+  const cell = grid.placeCells[a], x = cell % grid.w, y = (cell / grid.w) | 0;
+  return {
+    country: it.country, unit: it,
+    lon: -180 + ((x + Math.random()) * 360) / grid.w,
+    lat: 90 - ((y + Math.random()) * 180) / grid.h,
+  };
 }
 
 // Where in the country is this birth? Weighted by where people actually live.
@@ -440,7 +529,36 @@ function drawOverlay(country, unit) {
   octx.drawImage(baseCanvas, 0, 0);
   octx.drawImage(visitedCanvas, 0, 0);
   if (country) paintPlace(octx, country, unit, true);
+  drawArea(octx);
   overlayTex.needsUpdate = true;
+}
+const redrawOverlay = () => drawOverlay(shown?.country ?? null, shown?.unit ?? null);
+
+// The area in play (or the one being drawn), as a dashed outline on the globe.
+function drawArea(ctx) {
+  const ring = drawing ? drawing.pts : settings.area;
+  if (!ring?.length) return;
+  const path = d3.geoPath(projection, ctx);
+  ctx.save();
+  ctx.lineWidth = OW / 1500;
+  ctx.strokeStyle = 'rgba(120, 220, 255, 0.95)';
+  ctx.setLineDash([OW / 260, OW / 420]);
+  ctx.beginPath();
+  if (!drawing) {
+    path(areaGeo(ring));
+    ctx.fillStyle = 'rgba(120, 220, 255, 0.08)';
+    ctx.fill();
+  } else if (ring.length > 1) path({ type: 'LineString', coordinates: ring.length > 2 ? [...ring, ring[0]] : ring });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (drawing) {
+    ctx.fillStyle = 'rgba(190, 240, 255, 1)';
+    for (const pt of ring) {
+      const [x, y] = projection(pt);
+      ctx.beginPath(); ctx.arc(x, y, OW / 900, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 // ───────────────────────── satellite tiles for close-up views ─────────────────────────
@@ -705,14 +823,15 @@ function dartScreenPos() {
 // ───────────────────────── throwing ─────────────────────────
 
 function throwDart(aim, { fast = false } = {}) {
-  if (flight) return Promise.resolve();
+  if (flight || drawing) return Promise.resolve();
+  const birth = drawBirth();
+  if (!birth) { $('hint').classList.remove('gone'); return Promise.resolve(); } // nothing in play: the hint says so
   if (!handDart) spawnHandDart();
   $('hint').classList.add('gone');
   $('card').hidden = true;
   for (const d of landed) d.userData.size = 0.42; // earlier darts shrink to pins
 
-  const country = pickCountry();
-  const { lon, lat, unit } = samplePlace(country);
+  const { country, lon, lat, unit } = birth;
   const p = llToVec(lon, lat);
   if (!aim) {
     const { cx, cy, r } = globeScreen();
@@ -826,8 +945,7 @@ function launchVolley(n) {
   const handHome = new THREE.Vector3(0, -0.68 * 2 * halfV, baseDist - 2);
   const spreadX = 1.3 * halfV * Math.min(camera.aspect, 1.6);
   for (let i = 0; i < n; i++) {
-    const country = pickCountry();
-    const { lon, lat, unit } = samplePlace(country);
+    const { country, lon, lat, unit } = drawBirth();
     const p = llToVec(lon, lat);
     const end = p.clone().applyQuaternion(globe.quaternion);
     const start = handHome.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2 * spreadX, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.4));
@@ -1314,7 +1432,8 @@ let lastRoll = 10;
 
 // 10×: ten quick throws, one after another. 25× and 100×: every dart thrown at once.
 async function roll(n) {
-  if (busy || flight) return;
+  if (busy || flight || drawing) return;
+  if (!pool.items.length) { $('hint').classList.remove('gone'); return; }
   lastRoll = n;
   setBusy(true);
   $('gacha').hidden = true;
@@ -1360,10 +1479,110 @@ $('card-more').addEventListener('click', () => {
 });
 $('tally-count').addEventListener('click', () => $('tally').classList.toggle('open'));
 document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.target.closest('a')) ev.currentTarget.classList.toggle('open'); });
+// ───────────────────────── settings dialog ─────────────────────────
+
+function refreshSettings() {
+  $('set-summary').textContent = pool.items.length
+    ? tr('inPlay', { n: fmt(pool.cities), pct: fmt(pool.share * 100, pool.share < 0.1 ? 2 : 1) }) : tr('noneInPlay');
+  $('area-clear').hidden = !settings.area;
+  $('ban-clear').disabled = !settings.banned.size;
+}
+function renderBanList() {
+  const q = $('ban-search').value.trim().toLowerCase();
+  const list = $('ban-list');
+  list.textContent = '';
+  // excluded ones first, then by births
+  const order = countries.slice().sort((a, b) => settings.banned.has(b.iso) - settings.banned.has(a.iso) || a.rank - b.rank);
+  for (const c of order) {
+    const name = cName(c);
+    if (q && !name.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) continue;
+    const li = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = settings.banned.has(c.iso);
+    box.addEventListener('change', () => {
+      if (box.checked) settings.banned.add(c.iso); else settings.banned.delete(c.iso);
+      saveSettings(); rebuildPool(); refreshSettings();
+    });
+    const nm = document.createElement('span'); nm.textContent = name;
+    const pct = document.createElement('em'); pct.textContent = `${fmt((c.births / total) * 100, c.births / total < 0.001 ? 3 : 2)}%`;
+    label.append(box, flagImg(c.iso), nm, pct);
+    li.append(label);
+    list.append(li);
+  }
+}
+function openSettings() {
+  if (flight || busy || drawing) return;
+  $('ban-search').value = '';
+  renderBanList();
+  refreshSettings();
+  $('settings').hidden = false;
+}
+$('settings-open').addEventListener('click', openSettings);
+$('settings-close').addEventListener('click', () => { $('settings').hidden = true; });
+$('ban-search').addEventListener('input', renderBanList);
+$('ban-clear').addEventListener('click', () => { settings.banned.clear(); saveSettings(); rebuildPool(); renderBanList(); refreshSettings(); });
+$('area-clear').addEventListener('click', () => { settings.area = null; saveSettings(); rebuildPool(); refreshSettings(); redrawOverlay(); });
+$('area-draw').addEventListener('click', startDrawing);
+
+// ───────────────────────── drawing an area on the globe (desktop) ─────────────────────────
+
+function startDrawing() {
+  $('settings').hidden = true;
+  drawing = { pts: [] };
+  shown = null;
+  $('card').hidden = true;
+  $('hint').classList.add('gone');
+  $('drawbar').hidden = false;
+  $('draw-done').disabled = true;
+  canvas.classList.add('drawing');
+  autoSpin = false;
+  camTarget = baseDist;
+  redrawOverlay();
+}
+function endDrawing() {
+  drawing = null;
+  $('drawbar').hidden = true;
+  canvas.classList.remove('drawing');
+  redrawOverlay();
+}
+const areaProbe = new THREE.Vector3();
+function addAreaPoint(x, y) {
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  if (!raycaster.ray.intersectSphere(unitSphere, areaProbe)) return; // clicked the sky
+  areaProbe.applyQuaternion(qTmp.copy(globe.quaternion).invert());
+  const pt = [(Math.atan2(areaProbe.x, areaProbe.z) * 180) / Math.PI, (Math.asin(THREE.MathUtils.clamp(areaProbe.y, -1, 1)) * 180) / Math.PI];
+  if (!Number.isFinite(pt[0] + pt[1])) return; // window has no size yet
+  const last = drawing.pts[drawing.pts.length - 1];
+  if (last && Math.hypot(last[0] - pt[0], last[1] - pt[1]) < 0.3) return; // the second half of a double-click
+  drawing.pts.push(pt);
+  $('draw-done').disabled = drawing.pts.length < 3;
+  redrawOverlay();
+}
+function finishDrawing() {
+  if (!drawing || drawing.pts.length < 3) return;
+  settings.area = drawing.pts;
+  endDrawing();
+  saveSettings();
+  rebuildPool();
+  refreshSettings();
+  $('settings').hidden = false; // back to settings, which now shows how many cities are in play
+}
+$('draw-done').addEventListener('click', finishDrawing);
+$('draw-cancel').addEventListener('click', endDrawing);
+$('draw-undo').addEventListener('click', () => {
+  if (!drawing) return;
+  drawing.pts.pop();
+  $('draw-done').disabled = drawing.pts.length < 3;
+  redrawOverlay();
+});
+canvas.addEventListener('dblclick', () => { if (drawing) finishDrawing(); });
+
 addEventListener('keydown', (ev) => {
-  if (ev.code === 'Escape') $('gacha').hidden = true;
-  if (ev.target.closest?.('button, a, [role=button]')) return; // let Space/Enter press the focused control
-  if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden) {
+  if (ev.code === 'Escape') { $('gacha').hidden = true; $('settings').hidden = true; if (drawing) endDrawing(); }
+  if (ev.target.closest?.('button, a, [role=button], input, select, textarea, label')) return; // let keys reach the focused control
+  if (drawing) { if (ev.code === 'Enter') { ev.preventDefault(); finishDrawing(); } return; }
+  if ((ev.code === 'Space' || ev.code === 'Enter') && !ev.repeat && !busy && $('gacha').hidden && $('settings').hidden) {
     ev.preventDefault();
     throwDart();
   }
@@ -1391,7 +1610,7 @@ canvas.addEventListener('pointerdown', (ev) => {
     return;
   }
   const ds = dartScreenPos();
-  const nearDart = handDart && !flight && Math.hypot(ev.clientX - ds.x, ev.clientY - ds.y) < 120;
+  const nearDart = handDart && !flight && !drawing && Math.hypot(ev.clientX - ds.x, ev.clientY - ds.y) < 120;
   if (nearDart) {
     aiming = { samples: [{ t: performance.now(), x: ev.clientX, y: ev.clientY }] };
     canvas.classList.add('aiming');
@@ -1471,8 +1690,9 @@ function endPointer(ev) {
   } else if (rotating) {
     const tap = rotating.moved <= 6;
     rotating = null;
-    const hit = tap && !flight && ev.type === 'pointerup' ? dartAt(ev.clientX, ev.clientY) : null;
-    if (hit) focusResult(hit); // tapping a dart that is already in the globe shows that life again
+    const hit = tap && !flight && !drawing && ev.type === 'pointerup' ? dartAt(ev.clientX, ev.clientY) : null;
+    if (drawing) { if (tap && ev.type === 'pointerup') addAreaPoint(ev.clientX, ev.clientY); } // a click adds a corner
+    else if (hit) focusResult(hit); // tapping a dart that is already in the globe shows that life again
     else if (tap && !flight && ev.type === 'pointerup' && camDist > baseDist * 0.8) {
       const { cx, cy, r } = globeScreen();
       if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < r) throwDart({ x: ev.clientX, y: ev.clientY });
@@ -1590,6 +1810,7 @@ async function boot() {
     loadCities(),
   ]);
   buildCityPlaces();
+  rebuildPool();
   for (const c of countries) {
     if (!c.units) maxShare = Math.max(maxShare, shareOf(c, null));
     else if (!c.units.some((u) => u.a < u.b && grid.pidK[u.a])) for (const u of c.units) maxShare = Math.max(maxShare, shareOf(c, u)); // no city list
@@ -1645,4 +1866,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

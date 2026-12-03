@@ -18,6 +18,7 @@
     <span>GitHub</span><span class="gh-stars" id="gh-stars" hidden></span>
   </a>
   <select class="lang" id="lang" data-i18n-aria="language" data-i18n-title="language"></select>
+  <button class="set-btn" id="settings-open" type="button" data-i18n-title="settings" data-i18n-aria="settings">⚙</button>
   <p data-i18n="intro"></p>
 </header>
 
@@ -59,6 +60,39 @@
     </div>
     <p class="gacha-note" data-i18n="gachaNote"></p>
   </div>
+</div>
+
+<div id="settings" class="gacha settings" hidden>
+  <div class="gacha-box settings-box" role="dialog" data-i18n-aria="settings">
+    <h2 data-i18n="settings"></h2>
+    <p class="set-summary" id="set-summary"></p>
+    <section class="set-area">
+      <h3 data-i18n="area"></h3>
+      <p data-i18n="areaAbout"></p>
+      <div class="set-row">
+        <button id="area-draw" type="button" data-i18n="drawArea"></button>
+        <button id="area-clear" type="button" data-i18n="clearArea" hidden></button>
+      </div>
+    </section>
+    <section>
+      <h3 data-i18n="bannedCountries"></h3>
+      <div class="set-row">
+        <input id="ban-search" type="search" data-i18n-placeholder="searchCountries" autocomplete="off">
+        <button id="ban-clear" type="button" data-i18n="clearAll"></button>
+      </div>
+      <ul id="ban-list"></ul>
+    </section>
+    <div class="gacha-actions">
+      <button id="settings-close" type="button" class="primary" data-i18n="close"></button>
+    </div>
+  </div>
+</div>
+
+<div id="drawbar" class="drawbar" hidden>
+  <span data-i18n="areaHint"></span>
+  <button id="draw-undo" type="button" data-i18n="undo"></button>
+  <button id="draw-done" type="button" class="primary" data-i18n="done"></button>
+  <button id="draw-cancel" type="button" data-i18n="cancel"></button>
 </div>
 
 <div id="hint" class="hint"><span data-i18n="hint1"></span><span class="wide" data-i18n="hint2"></span></div>
