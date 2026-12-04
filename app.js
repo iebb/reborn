@@ -592,6 +592,7 @@ async function loadCities() {
   const { admin1, cities: list } = await fetch('data/cities.json', { cache: 'no-cache' }).then((r) => r.json());
   for (const c of list) {
     c[4] = c[4] && !WARD_NATIVE.test(c[4]) ? c[4] : null; // native-script name (not when it names a district: 桃園區)
+    c[7] = c[5]; // the region's index, as data/region-axes.json keys it
     c[5] = c[5] >= 0 ? simpleName(admin1[c[5]]) : null; // state / province / prefecture
     const key = Math.floor(c[1]) * 1000 + Math.floor(c[2]);
     let b = cityBuckets.get(key);
@@ -1464,11 +1465,12 @@ const ECON = window.ECON_DATA ?? {};
 // Rarity of a pull = the place's life score (0 to 100, see AXES). Each tier takes a fixed share of the world's
 // births, best first (see setTierCutoffs; `min`, the score a tier starts at, is filled in once the data loads).
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 100, share: 0.002 }, // the best 0.2% of births
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 100, share: 0.09 },
-  { key: 'SR', stars: 3, color: '#b88cff', min: 100, share: 0.22 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 100, share: 0.485 },
-  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },                  // the remaining 20%
+  // shares of births in the ratio 1 : 3 : 9 : 27 : 81
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 100, share: 1 / 121 }, // the best 0.8% of births
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 100, share: 3 / 121 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 100, share: 9 / 121 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 100, share: 27 / 121 },
+  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },                    // the remaining 67%
 ];
 // Walk every place a dart can land from richest to poorest, adding up its share of the world's births, and put
 // each tier's cut-off where its share of births is reached.
@@ -1528,27 +1530,41 @@ const bonusPop = (p) => (p.country.iso === 'US' ? Math.max(p.city[3], p.pop) : p
 const cityBonusOf = (p) => (p?.city ? Math.max(1, (bonusPop(p) / 1e6) ** 0.05) : 1);
 // The bonus also applies to wealth: big cities hold more of it.
 
-// ── Life score: six axes, each 0 to 100, weighted: income 30%, wealth 20%, health 20%, and education, safety and
-// freedom 10% each. Income and wealth are the city's own; the other four are national.
+// ── Life score: seven axes, each 0 to 100, weighted: income 28%, wealth 18%, health 18%, and education, safety,
+// freedom and equality 9% each. Income and wealth are the city's own. Education, safety and equality are regional
+// where data/region-axes.json has the region (larger countries); health and freedom are national.
 const AXES = [
-  { key: 'income', w: 0.3 },  // median gross wage at US prices, with the big-city bonus: $1,000 = 0, $150,000 = 100 (log)
-  { key: 'wealth', w: 0.2 },  // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
-  { key: 'health', w: 0.2 },  // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
-  { key: 'edu', w: 0.1 },     // expected years of school by 18: 4 = 0, 14 = 100
-  { key: 'safety', w: 0.1 },  // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
-  { key: 'freedom', w: 0.1 }, // voice and accountability, -2.5 = 0, 2.5 = 100
+  { key: 'income', w: 0.28 },  // median gross wage at US prices, with the big-city bonus: $1,000 = 0, $150,000 = 100 (log)
+  { key: 'wealth', w: 0.18 },  // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
+  { key: 'health', w: 0.18 },  // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
+  { key: 'edu', w: 0.09 },     // expected years of school by 18: 4 = 0, 14 = 100
+  { key: 'safety', w: 0.09 },  // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
+  { key: 'freedom', w: 0.09 }, // voice and accountability, -2.5 = 0, 2.5 = 100
+  { key: 'equality', w: 0.09 }, // income Gini: 63 = 0, 25 = 100
 ];
+let regionAxes = {}; // iso -> admin-1 index -> { edu, hom, gini }: the region's figure as a ratio to the country's
 const clamp100 = (v) => Math.max(0, Math.min(100, v));
 const logPts = (v, lo, hi) => clamp100((100 * Math.log(Math.max(v, 1e-9) / lo)) / Math.log(hi / lo));
 const pts = (v) => fmt(v, 1);
-// The six axes for a place (or for a country as a whole, with no unit).
+// The axes for a place (or for a country as a whole, with no unit).
 function axesOf(c, unit = null) {
   if (c.wealth == null) return null;
   const bonus = unit?.bonus ?? 1, ratio = unit?.ratio ?? 1;
   return [
     logPts(c.wealth * ratio * bonus, 1000, 150000),
     c.econ.aw != null ? logPts(c.econ.aw * ratio * bonus, 1000, 2e6) : 0,
-    ...c.nat,
+    ...natAxes(c, unit?.city ? regionAxes[c.iso]?.[unit.city[7]] : null),
+  ];
+}
+// Health, education, safety, freedom and equality, with a region's own ratios where it has them.
+function natAxes(c, reg) {
+  const r = c.raw;
+  return [
+    clamp100(((r.life - 50) / 35) * 100 - r.u5 / 10),
+    clamp100(((r.edu * (reg?.edu ?? 1) - 4) / 10) * 100),
+    clamp100((100 * Math.log(40 / Math.max(r.hom * (reg?.hom ?? 1), 0.2))) / Math.log(40 / 0.2)),
+    clamp100((r.va + 2.5) * 20),
+    clamp100(((63 - r.gini * (reg?.gini ?? 1)) / 38) * 100),
   ];
 }
 const scoreFrom = (ax) => (ax ? AXES.reduce((t, a, i) => t + a.w * ax[i], 0) : null);
@@ -1563,17 +1579,12 @@ const scoreOf = (c, unit = null) => (unit?.axes ? unit.inc : scoreFrom(axesOf(c,
   // The national axes. Places without a figure borrow it from the country they live most like, else take the
   // world's middle value.
   const mid = (k) => { const v = countries.map((c) => c.econ[k]).filter((x) => x != null).sort((a, b) => a - b); return v[v.length >> 1]; };
-  const MID = Object.fromEntries(['life', 'u5', 'edu', 'hom', 'va'].map((k) => [k, mid(k)]));
+  const KEYS = ['life', 'u5', 'edu', 'hom', 'va', 'gini'];
+  const MID = Object.fromEntries(KEYS.map((k) => [k, mid(k)]));
   for (const c of countries) {
     const like = ECON[QOL_LIKE[c.iso]] ?? {};
-    const get = (k) => c.econ[k] ?? like[k] ?? MID[k];
-    c.life = get('life');
-    c.nat = [
-      clamp100(((c.life - 50) / 35) * 100 - get('u5') / 10),
-      clamp100(((get('edu') - 4) / 10) * 100),
-      clamp100((100 * Math.log(40 / Math.max(get('hom'), 0.2))) / Math.log(40 / 0.2)),
-      clamp100((get('va') + 2.5) * 20),
-    ];
+    c.raw = Object.fromEntries(KEYS.map((k) => [k, c.econ[k] ?? like[k] ?? MID[k]]));
+    c.life = c.raw.life;
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
   let richer = 0, sum = 0;
@@ -1795,7 +1806,7 @@ function link(text, href, title) {
   return a;
 }
 
-// The six axes as a radar: the place filled in its tier colour, the country as a whole dashed behind it.
+// The axes as a radar: the place filled in its tier colour, the country as a whole dashed behind it.
 const SVGNS = 'http://www.w3.org/2000/svg';
 function radarSvg(ax, base, color) {
   const W = 260, H = 178, cx = W / 2, cy = 92, R = 60, n = AXES.length;
@@ -2750,6 +2761,7 @@ async function boot() {
     loadTex('textures/earth-water.png'),
     loadGrid(),
     loadCities(),
+    fetch('data/region-axes.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionAxes = d; }).catch(() => {}),
     fetch('data/us-metro.json', { cache: 'no-cache' }).then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
     fetch('data/region-income.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
   ]);

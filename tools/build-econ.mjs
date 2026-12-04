@@ -18,6 +18,7 @@ const INDICATORS = {
   edu: 'HD.HCI.EYRS',        // expected years of school by age 18 (Human Capital Index, 2020)
   hom: 'VC.IHR.PSRC.P5',     // intentional homicides per 100,000 people (UNODC)
   va: 'GOV_WGI_VA.EST?source=3', // voice and accountability, -2.5 to 2.5 (Worldwide Governance Indicators)
+  gini: 'SI.POV.GINI',        // income Gini index, 0 to 100 (World Bank Poverty and Inequality Platform)
   pm: 'EN.ATM.PM25.MC.M3',   // mean exposure to PM2.5 air pollution, micrograms per cubic metre
 };
 
@@ -50,6 +51,25 @@ for (const [key, id] of Object.entries(INDICATORS)) {
     n++;
   }
   console.log(key, id, n, 'countries');
+}
+// Many countries' Gini comes from a consumption survey, which reads far more equal than income: India's 23 against
+// an income Gini nearer 50. Those are put on an income footing by x1.3 (China's 36 becomes 47, close to its official
+// income Gini of 46.5). Which survey each country's figure comes from is read from the World Bank's poverty platform.
+{
+  const pip = await (await fetch('https://api.worldbank.org/pip/v1/pip?country=all&year=all&povline=2.15&fill_gaps=false&format=json')).json();
+  const latest = new Map();
+  for (const r of pip) {
+    if (r.reporting_level !== 'national') continue;
+    const k = r.country_code, old = latest.get(k);
+    if (!old || r.reporting_year > old.reporting_year) latest.set(k, r);
+  }
+  const iso2 = new Map(JSON.parse(fs.readFileSync(path.join(root, 'data/iso-codes.json'), 'utf8')).map((c) => [c[1], c[0]]));
+  let n = 0;
+  for (const [k, r] of latest) {
+    const e = out[iso2.get(k)];
+    if (e?.gini != null && r.welfare_type === 'consumption') { e.gini = +(e.gini * 1.3).toFixed(1); e.giniCons = 1; n++; }
+  }
+  console.log('gini from consumption surveys, raised x1.3:', n);
 }
 // Household spending per person (nominal US$) = GDP per person x household share of GDP.
 // est: 1 = share not reported, taken as the median of countries at a similar income level; 2 = rough manual figures.

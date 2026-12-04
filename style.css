@@ -857,7 +857,7 @@ kbd {
 /* ── ranking table on phones (after the base rules, so these win) ── */
 @media (max-width: 760px) {
   #rank-list li, .rank-head { grid-template-columns: 26px minmax(0, 1fr) 54px 48px 40px 52px; gap: 4px; }
-  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 22px minmax(0, 1fr) repeat(6, 21px) 28px 26px; gap: 2px; }
+  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 22px minmax(0, 1fr) repeat(7, 19px) 28px 26px; gap: 2px; }
   #ranking.life #rank-list .acts button + button { display: none; } /* only the pin: no room for + */
   #ranking.life #rank-list small { display: none; }
   #ranking.life .rank-head [data-ax] { font-size: 11px; }
@@ -876,7 +876,7 @@ kbd {
 #rank-list .ax { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 #ranking:not(.life) .ax, #ranking:not(.life) .rank-head [data-ax] { display: none; }
 @media (min-width: 761px) {
-  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 44px 1fr repeat(6, 38px) 54px 62px; }
+  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 44px 1fr repeat(7, 36px) 54px 62px; }
 }
 #ranking.life #rank-list li > :is(em, u, b:not(.score)),
 #ranking.life .rank-head :is([data-sort="share"], [data-sort="wage"], [data-sort="ppp"], [data-sort="wealth"]) { display: none; }
