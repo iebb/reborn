@@ -1527,22 +1527,35 @@ const QOL_LIKE = {
 // 3.5% per doubling, a usual estimate), counted from a million people: 10 million gives +12%, 25 million +17%.
 // US cities are whole metros (their suburbs are merged in), so they count the metro's people, not the core city's.
 const bonusPop = (p) => (p.country.iso === 'US' ? Math.max(p.city[3], p.pop) : p.city[3]);
+// Global cities: the world's most connected business centres pay and hold more than their size alone says. Tiers
+// follow GaWC's 2024 world-city ranking (Alpha++, Alpha+, Alpha, Alpha-), as recalled: a rough list, not checked
+// against the source. The bonus is the larger of this and the largest-city bonus.
+const GLOBAL_CITY = Object.fromEntries([
+  [1.4, ['London|GB', 'New York City|US']],
+  [1.35, ['Hong Kong|HK', 'Singapore|SG', 'Shanghai|CN', 'Beijing|CN', 'Dubai|AE', 'Paris|FR', 'Tokyo|JP']],
+  [1.2, ['Sydney|AU', 'Los Angeles|US', 'Toronto|CA', 'Mumbai|IN', 'Amsterdam|NL', 'Milan|IT', 'Frankfurt am Main|DE', 'Frankfurt|DE',
+    'Mexico City|MX', 'São Paulo|BR', 'Chicago|US', 'Kuala Lumpur|MY', 'Madrid|ES', 'Moscow|RU', 'Jakarta|ID', 'Brussels|BE']],
+  [1.1, ['San Francisco|US', 'San Jose|US', 'Seoul|KR', 'Zürich|CH', 'Warsaw|PL', 'Johannesburg|ZA', 'Melbourne|AU', 'Istanbul|TR',
+    'Bangkok|TH', 'Stockholm|SE', 'Vienna|AT', 'Luxembourg|LU', 'Dublin|IE', 'Taipei|TW', 'Buenos Aires|AR', 'Riyadh|SA', 'Lisbon|PT',
+    'Munich|DE', 'Shenzhen|CN', 'Guangzhou|CN', 'Washington|US', 'Boston|US', 'Houston|US', 'Dallas|US', 'Miami|US', 'Atlanta|US']],
+].flatMap(([f, list]) => list.map((k) => [k, f])));
 const cityBonusOf = (p) => (p?.city ? Math.max(1, (bonusPop(p) / 1e6) ** 0.05) : 1);
 // The bonus also applies to wealth: big cities hold more of it.
 
-// ── Life score: seven axes, each 0 to 100, weighted: income 28%, wealth 18%, health 18%, and education, safety,
-// freedom and equality 9% each. Income and wealth are the city's own. Education, safety and equality are regional
-// where data/region-axes.json has the region (larger countries); health and freedom are national.
+// ── Life score: six axes, each 0 to 100, weighted: income 42%, wealth 15%, health 15%, and education, safety and
+// freedom about 9.3% each. A place's weakest axis counts a quarter and its second weakest half (see scoreFrom), so
+// one bad figure (crime in a US city, freedom in China) does not sink an otherwise strong place. Income and wealth
+// are the city's own; education and safety are regional where data/region-axes.json has the region (larger
+// countries); health and freedom are national. (Inequality is not a factor.)
 const AXES = [
-  { key: 'income', w: 0.28 },  // median gross wage at US prices, with the big-city bonus: $1,000 = 0, $150,000 = 100 (log)
-  { key: 'wealth', w: 0.18 },  // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
-  { key: 'health', w: 0.18 },  // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
-  { key: 'edu', w: 0.09 },     // expected years of school by 18: 4 = 0, 14 = 100
-  { key: 'safety', w: 0.09 },  // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
-  { key: 'freedom', w: 0.09 }, // voice and accountability, -2.5 = 0, 2.5 = 100
-  { key: 'equality', w: 0.09 }, // income Gini: 63 = 0, 25 = 100
+  { key: 'income', w: 0.42 },     // median gross wage at US prices, with the city bonus: $1,000 = 0, $150,000 = 100 (log)
+  { key: 'wealth', w: 0.15 },     // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
+  { key: 'health', w: 0.15 },     // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
+  { key: 'edu', w: 0.28 / 3 },    // expected years of school by 18: 4 = 0, 14 = 100
+  { key: 'safety', w: 0.28 / 3 }, // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
+  { key: 'freedom', w: 0.28 / 3 }, // voice and accountability, -2.5 = 0, 2.5 = 100
 ];
-let regionAxes = {}; // iso -> admin-1 index -> { edu, hom, gini }: the region's figure as a ratio to the country's
+let regionAxes = {}; // iso -> admin-1 index -> { edu, hom }: the region's figure as a ratio to the country's
 const clamp100 = (v) => Math.max(0, Math.min(100, v));
 const logPts = (v, lo, hi) => clamp100((100 * Math.log(Math.max(v, 1e-9) / lo)) / Math.log(hi / lo));
 const pts = (v) => fmt(v, 1);
@@ -1556,7 +1569,7 @@ function axesOf(c, unit = null) {
     ...natAxes(c, unit?.city ? regionAxes[c.iso]?.[unit.city[7]] : null),
   ];
 }
-// Health, education, safety, freedom and equality, with a region's own ratios where it has them.
+// Health, education, safety and freedom, with a region's own ratios where it has them.
 function natAxes(c, reg) {
   const r = c.raw;
   return [
@@ -1564,10 +1577,18 @@ function natAxes(c, reg) {
     clamp100(((r.edu * (reg?.edu ?? 1) - 4) / 10) * 100),
     clamp100((100 * Math.log(40 / Math.max(r.hom * (reg?.hom ?? 1), 0.2))) / Math.log(40 / 0.2)),
     clamp100((r.va + 2.5) * 20),
-    clamp100(((63 - r.gini * (reg?.gini ?? 1)) / 38) * 100),
   ];
 }
-const scoreFrom = (ax) => (ax ? AXES.reduce((t, a, i) => t + a.w * ax[i], 0) : null);
+const WEAK = [0.25, 0.5]; // how much the weakest and second-weakest axes count
+function scoreFrom(ax) {
+  if (!ax) return null;
+  const w = AXES.map((a) => a.w);
+  const order = ax.map((v, i) => i).sort((a, b) => ax[a] - ax[b]);
+  WEAK.forEach((f, k) => { w[order[k]] *= f; });
+  let t = 0, sum = 0;
+  for (let i = 0; i < ax.length; i++) { t += w[i] * ax[i]; sum += w[i]; }
+  return t / sum;
+}
 const scoreOf = (c, unit = null) => (unit?.axes ? unit.inc : scoreFrom(axesOf(c, unit)));
 {
   for (const c of countries) {
@@ -2200,7 +2221,7 @@ function buildRanking() {
     const top = largest.get(p.country);
     if (!top || bonusPop(p) > bonusPop(top)) largest.set(p.country, p);
   }
-  for (const p of grid.places) if (p) p.bonus = largest.get(p.country) === p ? cityBonusOf(p) : 1;
+  for (const p of grid.places) if (p) p.bonus = Math.max(largest.get(p.country) === p ? cityBonusOf(p) : 1, p.city ? GLOBAL_CITY[`${p.name}|${p.country.iso}`] ?? 1 : 1);
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
   // Places with no listed city (Pitcairn, Christmas Island...) are in the ranking under their main settlement.
   const withCities = new Set(ranking.map((p) => p.country));
