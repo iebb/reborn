@@ -1486,9 +1486,9 @@ function setTierCutoffs() {
   for (const p of grid.places) {
     if (!p || p.pop <= 0 || p.country.wealth == null) continue;
     seen.add(p.country);
-    items.push([p.country.wealth * p.ratio, (p.country.births * p.pop) / p.country.gridPop]);
+    items.push([scoreOf(p.country, p), (p.country.births * p.pop) / p.country.gridPop]);
   }
-  for (const c of countries) if (!seen.has(c) && c.wealth != null) items.push([c.wealth, c.births]);
+  for (const c of countries) if (!seen.has(c) && c.wealth != null) items.push([scoreOf(c), c.births]);
   items.sort((a, b) => b[0] - a[0]);
   const all = items.reduce((t, it) => t + it[1], 0);
   let acc2 = 0;
@@ -1510,11 +1510,29 @@ const tierColor = Object.fromEntries(TIERS.map((t) => [t.key, new THREE.Color(t.
 tierColor.none = new THREE.Color('#ffb547');
 let worldWealth = 0; // birth-weighted average of median income per person
 const ratedCountries = [];
+const QOL_LIKE = {
+  TW: 'KR', HK: 'SG', MO: 'SG', PR: 'US', GU: 'US', VI: 'US', MP: 'US', AS: 'WS', TK: 'WS', YT: 'KM', EH: 'MA',
+  RE: 'FR', GF: 'FR', GP: 'FR', MQ: 'FR', NC: 'FR', PF: 'FR', MF: 'FR', BL: 'FR', WF: 'FR', PM: 'FR',
+  CW: 'NL', AW: 'NL', SX: 'NL', BQ: 'NL', JE: 'GB', GG: 'GB', IM: 'GB', KY: 'GB', GI: 'GB', BM: 'GB', SH: 'GB', FK: 'GB',
+  FO: 'DK', GL: 'DK', LI: 'CH', AI: 'KN', MS: 'KN', CK: 'NZ', NU: 'NZ',
+};
+// Big-city bonus: bigger cities pay more for the same work. Wages rise with city size to the power 0.05 (about
+// 3.5% per doubling, a usual estimate), counted from a million people: 10 million gives +12%, 25 million +17%.
+const cityBonusOf = (p) => (p?.city ? Math.max(1, (p.city[3] / 1e6) ** 0.05) : 1);
+// The score that ranks and colours a place: the wage at US prices, times the big-city bonus and the
+// quality-of-life factor.
+const scoreOf = (c, unit = null) => (c.wealth == null ? null : c.wealth * (unit?.ratio ?? 1) * (unit?.bonus ?? 1) * c.qol);
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
     c.pf = c.econ.pf || 1; // purchasing-power factor: a dollar there buys what this many dollars buy in the US
-    c.wealth = c.econ.wage != null ? c.econ.wage * c.pf : null; // the ranking figure: the wage at US prices
+    c.wealth = c.econ.wage != null ? c.econ.wage * c.pf : null; // the wage at US prices
+    // Quality-of-life factor: life expectancy (2% per year above or below 80) and the chance of reaching age 5.
+    // Places without the figures borrow them from the country they live most like.
+    const like = ECON[QOL_LIKE[c.iso]] ?? {};
+    c.life = c.econ.life ?? like.life ?? 75;
+    c.u5 = c.econ.u5 ?? like.u5 ?? (c.life >= 78 ? 4 : c.life >= 70 ? 15 : 50);
+    c.qol = Math.exp(0.02 * (c.life - 80)) * (1 - c.u5 / 1000);
     if (c.wealth != null) ratedCountries.push(c);
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
@@ -1608,7 +1626,9 @@ function makeRecord(f, n) {
     n, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
-    wealth: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,       // at purchasing power: ranks and colours
+    wealth: scoreOf(c, unit),                                              // the score: ranks and colours
+    ppp: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,          // the wage at purchasing power
+    bonus: unit?.bonus ?? 1,
     wage: c.wealth != null ? (c.wealth / c.pf) * (unit?.ratio ?? 1) : null, // in plain dollars: what is shown
     title: unit?.name ?? LONE_CITY[c.iso]?.[0] ?? cName(c),
     native: unit?.native ?? null, // the place's name in its own script, shown as a subtitle
@@ -1666,7 +1686,7 @@ function simMakeRoom(k) {
   const refs = pins.refs; // darts of dropped lives stay in the globe but no longer open a card
   for (let i = 0; i < refs.length; i++) if (typeof refs[i] === 'number') refs[i] = refs[i] >= drop ? refs[i] - drop : -1;
 }
-const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : countries[simLives.cidx[i]].wealth);
+const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : scoreOf(countries[simLives.cidx[i]]));
 const simFortune = (i) => fortuneOf(countries[simLives.cidx[i]], simLives.wz[i], simLives.pid[i] ? grid.places[simLives.pid[i]].ratio : 1) ?? -1;
 const simShare = (i) => shareOf(countries[simLives.cidx[i]], simLives.pid[i] ? grid.places[simLives.pid[i]] : null);
 function simRecord(i) {
@@ -1772,7 +1792,10 @@ function showCard(res) {
   const rough = local || c.econ.wageEst ? '≈ ' : ''; // scaled locally, or the national figure is itself an estimate
   rows.push(
     [tr(rough ? 'medianWageEst' : 'medianWage'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wage)}` }) : na],
-    [tr('wagePpp'), res.wealth != null ? `≈ ${usd(res.wealth)}` : na],
+    [tr('wagePpp'), res.ppp != null ? `≈ ${usd(res.ppp)}` : na],
+    ...(res.bonus > 1 ? [[tr('cityBonus'), `+${fmt((res.bonus - 1) * 100, 0)}% · ${tr('nPeople', { n: approx(res.unit.city[3]) })}`]] : []),
+    ...(res.wealth != null ? [[tr('qolBonus'), `${c.qol >= 1 ? '+' : '−'}${fmt(Math.abs(c.qol - 1) * 100, 0)}% · ${tr('years', { n: fmt(c.life, 1) })}`],
+      [tr('scoreLabel'), `≈ ${usd(res.wealth)}`]] : []),
     local ? [tr('avgOf', { country }), `${c.econ.wageEst ? '≈ ' : ''}${usd(c.wealth / c.pf)}`]
       : [tr('spend'), e.hh != null ? `${c.econ.est ? '≈ ' : ''}${usd(e.hh)}` : na],
     [tr(local || c.econ.medEst ? 'medianIncomeEst' : 'medianIncome'), e.med != null ? tr('perYear', { amount: `${local || c.econ.medEst ? '≈ ' : ''}${usd(e.med * res.ratio)}` }) : na],
@@ -2092,6 +2115,7 @@ document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.ta
 
 let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
 function buildRanking() {
+  for (const p of grid.places) if (p) p.bonus = cityBonusOf(p);
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
   // Places with no listed city (Pitcairn, Christmas Island...) are in the ranking under their main settlement.
   const withCities = new Set(ranking.map((p) => p.country));
@@ -2099,10 +2123,10 @@ function buildRanking() {
     if (withCities.has(c) || c.wealth == null) continue;
     ranking.push((c.entry = { name: LONE_CITY[c.iso]?.[0] ?? cName(c), native: null, parent: null, country: c, ratio: 1, pop: c.gridPop ?? 0, whole: true }));
   }
-  for (const p of ranking) { p.inc = p.country.wealth * p.ratio; p.wage = p.inc / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
+  for (const p of ranking) { p.ppp = p.country.wealth * p.ratio; p.inc = scoreOf(p.country, p); p.wage = p.ppp / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
   ranking.sort((a, b) => b.inc - a.inc);
   // Births at sea come last: there is no wage to rank them by, but the pin can still roll until one.
-  ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, wage: null, mw: null, share: SEA.births / total }));
+  ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, ppp: null, wage: null, mw: null, share: SEA.births / total }));
   ranking.forEach((p, i) => { p.rank = i + 1; });
 }
 
@@ -2121,7 +2145,8 @@ function toast(text) {
 // With `place`, the roll goes on until a life lands in that very city.
 function rollUntilBetter(target, name, place = null) {
   if (busy || flight || drawing) return;
-  const wageOf = (it) => (it.city ? it.inc ?? it.country.wealth * it.ratio : it.wealth);
+  const wageOf = (it) => (it.city ? it.inc ?? scoreOf(it.country, it) : scoreOf(it)); // the score
+  const plainOf = (it) => (it.city ? it.wage : it.wealth != null ? it.wealth / it.pf : null); // the wage in dollars
   const hit = (it) => (place ? it === (place.whole ? place.country : place) : wageOf(it) >= target);
   // what a winning roll can be, and what the losing ones look like (by tier, country and wage)
   const wins = [], winCum = [], missTier = {}, missCountry = new Map();
@@ -2133,7 +2158,7 @@ function rollUntilBetter(target, name, place = null) {
     const c = it.city ? it.country : it, w = wageOf(it);
     const key = tierOf(w)?.key;
     if (key) missTier[key] = (missTier[key] ?? 0) + wgt;
-    if (w != null) missWage += wgt * (w / c.pf);
+    if (w != null) missWage += wgt * plainOf(it);
     missCountry.set(c, (missCountry.get(c) ?? 0) + wgt);
   });
   if (!good) { toast(tr(place ? 'notInPlay' : 'nothingBetter')); return; }
@@ -2172,7 +2197,7 @@ function rollUntilBetter(target, name, place = null) {
     const index = simPush(birth, ++lives);
     const tier = tierOf(w);
     if (tier) sim.tiers[tier.key] = (sim.tiers[tier.key] ?? 0) + 1;
-    if (w != null) { sim.sum += w / c.pf; sim.rated++; }
+    if (w != null) { sim.sum += plainOf(it); sim.rated++; }
     tally.set(c, (tally.get(c) ?? 0) + 1);
     const la = (birth.lat * Math.PI) / 180, lo = (birth.lon * Math.PI) / 180;
     dots.add(dotAt.set(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), tier ? tierColor[tier.key] : tierColor.none);
@@ -2189,7 +2214,7 @@ const RANK_PAGE = 50;
 // Column headings sort the table: click one to sort by it, click again to reverse.
 const RANK_COLS = { // key → [value to sort on, direction of the first click]
   rank: [(p) => p.rank, 1], name: [(p) => p.name, 1], country: [(p) => cName(p.country), 1],
-  share: [(p) => p.share, -1], wage: [(p) => p.wage, -1], ppp: [(p) => p.inc, -1], wealth: [(p) => p.mw, -1],
+  share: [(p) => p.share, -1], wage: [(p) => p.wage, -1], ppp: [(p) => p.ppp, -1], score: [(p) => p.inc, -1], wealth: [(p) => p.mw, -1],
 };
 let rankSort = 'rank', rankDir = 1, rankPage = 0;
 const pctText = (share) => { const pct = share * 100; return `${pct >= 0.1 ? fmt(pct, 2) : Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`; };
@@ -2226,7 +2251,8 @@ function renderRanking() {
     nm.append(where);
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = p.wage != null ? usd(p.wage) : '–';
-    const ppp = document.createElement('b'); ppp.className = 'ppp'; ppp.textContent = p.inc != null ? usd(p.inc) : '–';
+    const ppp = document.createElement('b'); ppp.className = 'ppp'; ppp.textContent = p.ppp != null ? usd(p.ppp) : '–';
+    const score = document.createElement('b'); score.className = 'score'; score.textContent = p.inc != null ? usd(p.inc) : '–';
     const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('avgWealth');
     const go = document.createElement('button');
     go.type = 'button';
@@ -2247,7 +2273,7 @@ function renderRanking() {
     const acts = document.createElement('span');
     acts.className = 'acts';
     acts.append(here, go);
-    li.append(rank, nm, share, amount, ppp, wl, acts);
+    li.append(rank, nm, share, amount, ppp, score, wl, acts);
     list.append(li);
   }
   list.scrollTop = 0;
