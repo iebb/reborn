@@ -697,7 +697,7 @@ kbd {
   scrollbar-color: rgba(244, 239, 230, 0.22) transparent;
   font-size: 14px;
 }
-#rank-list li, .rank-head { display: grid; grid-template-columns: 44px 1fr 58px 70px 70px 74px 62px 62px; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; }
+#rank-list li, .rank-head { display: grid; grid-template-columns: 44px 1fr 58px 70px 70px 62px 54px 62px; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; }
 .rank-head { gap: 8px; align-items: center; margin-top: 12px; padding: 0 23px 6px 4px; border-bottom: 1px solid var(--faint); }
 .rank-head > span { display: flex; gap: 12px; min-width: 0; overflow: hidden; }
 .rank-head button {
@@ -856,7 +856,13 @@ kbd {
 
 /* ── ranking table on phones (after the base rules, so these win) ── */
 @media (max-width: 760px) {
-  #rank-list li, .rank-head { grid-template-columns: 26px minmax(0, 1fr) 54px 54px 50px 52px; gap: 4px; }
+  #rank-list li, .rank-head { grid-template-columns: 26px minmax(0, 1fr) 54px 48px 40px 52px; gap: 4px; }
+  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 22px minmax(0, 1fr) repeat(6, 21px) 28px 26px; gap: 2px; }
+  #ranking.life #rank-list .acts button + button { display: none; } /* only the pin: no room for + */
+  #ranking.life #rank-list small { display: none; }
+  #ranking.life .rank-head [data-ax] { font-size: 11px; }
+  #rank-list .ax { font-size: 10.5px; }
+  .rank-views button { padding: 7px 9px; }
   #rank-list li > em, .rank-head [data-sort="share"], #rank-list li > .ppp, .rank-head [data-sort="ppp"] { display: none; } /* no room */
   #rank-list .acts { gap: 3px; }
   #rank-list button { width: 24px; height: 24px; }
@@ -864,4 +870,29 @@ kbd {
   .rank-head button { font-size: 9px; letter-spacing: 0.03em; }
   .rank-head > span { gap: 7px; }
   #rank-list u { font-size: 11px; }
+}
+
+/* ── ranking: money view (default) and life-score view ── */
+#rank-list .ax { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#ranking:not(.life) .ax, #ranking:not(.life) .rank-head [data-ax] { display: none; }
+@media (min-width: 761px) {
+  #ranking.life #rank-list li, #ranking.life .rank-head { grid-template-columns: 44px 1fr repeat(6, 38px) 54px 62px; }
+}
+#ranking.life #rank-list li > :is(em, u, b:not(.score)),
+#ranking.life .rank-head :is([data-sort="share"], [data-sort="wage"], [data-sort="ppp"], [data-sort="wealth"]) { display: none; }
+.rank-head [data-ax] { letter-spacing: 0; font-size: 13px; text-align: center; }
+.rank-views { display: flex; gap: 4px; flex: none; }
+.rank-views button.on { background: rgba(244, 239, 230, 0.16); color: var(--ink); }
+
+/* ── radar on the card ── */
+.card-radar { display: flex; justify-content: center; margin-top: 12px; }
+.card-radar:empty { display: none; }
+.radar { width: 100%; max-width: 300px; height: auto; overflow: visible; }
+.radar-grid { fill: none; stroke: rgba(244, 239, 230, 0.13); stroke-width: 0.8; }
+.radar-base { fill: none; stroke: rgba(244, 239, 230, 0.55); stroke-width: 1; stroke-dasharray: 3 3; }
+.radar-label { font: 500 9.5px var(--sans); fill: var(--dim); }
+.radar-value { font-weight: 700; fill: var(--ink); }
+.radar-note { font: 9px var(--sans); fill: rgba(244, 239, 230, 0.4); }
+@media (max-width: 760px) {
+  .card:not(.open) .card-radar { display: none; }
 }

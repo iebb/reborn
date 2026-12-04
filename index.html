@@ -53,6 +53,7 @@
   </div>
   <div class="card-brief" id="card-brief"></div>
   <button class="card-more" id="card-more" type="button" data-i18n="details"></button>
+  <div class="card-radar" id="card-radar"></div>
   <dl class="stats" id="card-stats"></dl>
   <div class="card-spot" id="card-spot"></div>
   <div class="card-note" data-i18n="cardNote"></div>
@@ -117,15 +118,21 @@
   <div class="gacha-box settings-box" role="dialog" data-i18n-aria="ranking">
     <h2 data-i18n="ranking"></h2>
     <p class="set-summary" id="rank-note"></p>
-    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"></div>
+    <div class="set-row"><input id="rank-search" type="search" data-i18n-placeholder="searchCities" autocomplete="off"><span class="rank-views" id="rank-views"><button type="button" data-view="money" class="on" data-i18n="viewMoney"></button><button type="button" data-view="life" data-i18n="viewLife"></button></span></div>
     <div class="rank-head" id="rank-head">
       <button type="button" data-sort="rank">#</button>
       <span><button type="button" data-sort="name" data-i18n="colCity"></button><button type="button" data-sort="country" data-i18n="colCountry"></button></span>
       <button type="button" data-sort="share" data-i18n="colShare"></button>
       <button type="button" data-sort="wage" data-i18n="colWage"></button>
       <button type="button" data-sort="ppp" data-i18n="colPpp" data-i18n-title="wagePpp"></button>
-      <button type="button" data-sort="score" data-i18n="colScore" data-i18n-title="scoreLabel"></button>
       <button type="button" data-sort="wealth" data-i18n="colWealth"></button>
+      <button type="button" data-sort="ax0" data-ax data-i18n-title="ax_income">💰</button>
+      <button type="button" data-sort="ax1" data-ax data-i18n-title="ax_wealth">🏦</button>
+      <button type="button" data-sort="ax2" data-ax data-i18n-title="ax_health">❤️</button>
+      <button type="button" data-sort="ax3" data-ax data-i18n-title="ax_edu">🎓</button>
+      <button type="button" data-sort="ax4" data-ax data-i18n-title="ax_safety">🛡️</button>
+      <button type="button" data-sort="ax5" data-ax data-i18n-title="ax_freedom">🗽</button>
+      <button type="button" data-sort="score" data-i18n="colScore" data-i18n-title="scoreLabel"></button>
       <span></span>
     </div>
     <ol id="rank-list"></ol>

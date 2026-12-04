@@ -14,6 +14,11 @@ const INDICATORS = {
   life: 'SP.DYN.LE00.IN',    // life expectancy at birth, years
   u5: 'SH.DYN.MORT',         // deaths before age 5 per 1,000 births
   hhShare: 'NE.CON.PRVT.ZS', // household consumption, % of GDP
+  // the life-score axes besides money and health
+  edu: 'HD.HCI.EYRS',        // expected years of school by age 18 (Human Capital Index, 2020)
+  hom: 'VC.IHR.PSRC.P5',     // intentional homicides per 100,000 people (UNODC)
+  va: 'GOV_WGI_VA.EST?source=3', // voice and accountability, -2.5 to 2.5 (Worldwide Governance Indicators)
+  pm: 'EN.ATM.PM25.MC.M3',   // mean exposure to PM2.5 air pollution, micrograms per cubic metre
 };
 
 // Places the World Bank has no GDP for. Rough nominal GDP per person (US$) and the share of it that
@@ -26,7 +31,8 @@ const MANUAL = {
 };
 const out = {};
 for (const [key, id] of Object.entries(INDICATORS)) {
-  const url = `https://api.worldbank.org/v2/country/all/indicator/${id}?format=json&mrnev=1&per_page=500`;
+  const [code, query = ''] = id.split('?');
+  const url = `https://api.worldbank.org/v2/country/all/indicator/${code}?${query ? `${query}&` : ''}format=json&mrnev=1&per_page=500`;
   let res;
   for (let attempt = 0; attempt < 4; attempt++) { // the API sometimes answers 400/5xx under load
     res = await fetch(url);

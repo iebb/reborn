@@ -1461,15 +1461,14 @@ function land(f) {
 // ───────────────────────── economy + rarity ─────────────────────────
 
 const ECON = window.ECON_DATA ?? {};
-// Rarity of a pull = how rich the country is (median gross wage of a job, nominal US dollars a year),
-// with cut-offs placed so the tiers come up in the ratio 1 : 3 : 9 : 27 : 81 (see setTierCutoffs; the `min`
-// values here are only placeholders until the data has loaded).
+// Rarity of a pull = the place's life score (0 to 100, see AXES). Each tier takes a fixed share of the world's
+// births, best first (see setTierCutoffs; `min`, the score a tier starts at, is filled in once the data loads).
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 78000 },  // Switzerland, Monaco, Singapore, San Jose: about 0.2% of births
-  { key: 'SSR', stars: 4, color: '#ffc94a', min: 32000 }, // the rest of the rich world
-  { key: 'SR', stars: 3, color: '#b88cff', min: 10500 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 3700 },
-  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 100, share: 0.002 }, // the best 0.2% of births
+  { key: 'SSR', stars: 4, color: '#ffc94a', min: 100, share: 0.09 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 100, share: 0.22 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 100, share: 0.485 },
+  { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },                  // the remaining 20%
 ];
 // Walk every place a dart can land from richest to poorest, adding up its share of the world's births, and put
 // each tier's cut-off where its share of births is reached.
@@ -1491,6 +1490,12 @@ function setTierCutoffs() {
   for (const c of countries) if (!seen.has(c) && c.wealth != null) items.push([scoreOf(c), c.births]);
   items.sort((a, b) => b[0] - a[0]);
   const all = items.reduce((t, it) => t + it[1], 0);
+  let acc = 0, k = 0, goal = TIERS[0].share;
+  for (const [score, births] of items) {
+    acc += births / all;
+    while (k < TIERS.length - 1 && acc >= goal) { TIERS[k].min = score; k++; goal += TIERS[k].share ?? 1; }
+  }
+  TIERS[TIERS.length - 1].min = 0;
   let acc2 = 0;
   // the same walk, kept for "beat x%": for each wage level, the share of births landing somewhere that pays less
   items.reverse();
@@ -1503,7 +1508,7 @@ function setTierCutoffs() {
     acc2 += items[i][1] / all;
   }
   document.querySelector('.gacha-note').textContent = tr('gachaNote', {
-    ur: usd(TIERS[0].min), ssr: usd(TIERS[1].min), sr: usd(TIERS[2].min), r: usd(TIERS[3].min),
+    ur: pts(TIERS[0].min), ssr: pts(TIERS[1].min), sr: pts(TIERS[2].min), r: pts(TIERS[3].min),
   });
 }
 const tierColor = Object.fromEntries(TIERS.map((t) => [t.key, new THREE.Color(t.color)]));
@@ -1522,21 +1527,53 @@ const QOL_LIKE = {
 const bonusPop = (p) => (p.country.iso === 'US' ? Math.max(p.city[3], p.pop) : p.city[3]);
 const cityBonusOf = (p) => (p?.city ? Math.max(1, (bonusPop(p) / 1e6) ** 0.05) : 1);
 // The bonus also applies to wealth: big cities hold more of it.
-// The score that ranks and colours a place: the wage at US prices, times the big-city bonus and the
-// quality-of-life factor.
-const scoreOf = (c, unit = null) => (c.wealth == null ? null : c.wealth * (unit?.ratio ?? 1) * (unit?.bonus ?? 1) * c.qol);
+
+// ── Life score: six axes, each 0 to 100, weighted: income 30%, wealth 20%, health 20%, and education, safety and
+// freedom 10% each. Income and wealth are the city's own; the other four are national.
+const AXES = [
+  { key: 'income', w: 0.3 },  // median gross wage at US prices, with the big-city bonus: $1,000 = 0, $150,000 = 100 (log)
+  { key: 'wealth', w: 0.2 },  // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
+  { key: 'health', w: 0.2 },  // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
+  { key: 'edu', w: 0.1 },     // expected years of school by 18: 4 = 0, 14 = 100
+  { key: 'safety', w: 0.1 },  // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
+  { key: 'freedom', w: 0.1 }, // voice and accountability, -2.5 = 0, 2.5 = 100
+];
+const clamp100 = (v) => Math.max(0, Math.min(100, v));
+const logPts = (v, lo, hi) => clamp100((100 * Math.log(Math.max(v, 1e-9) / lo)) / Math.log(hi / lo));
+const pts = (v) => fmt(v, 1);
+// The six axes for a place (or for a country as a whole, with no unit).
+function axesOf(c, unit = null) {
+  if (c.wealth == null) return null;
+  const bonus = unit?.bonus ?? 1, ratio = unit?.ratio ?? 1;
+  return [
+    logPts(c.wealth * ratio * bonus, 1000, 150000),
+    c.econ.aw != null ? logPts(c.econ.aw * ratio * bonus, 1000, 2e6) : 0,
+    ...c.nat,
+  ];
+}
+const scoreFrom = (ax) => (ax ? AXES.reduce((t, a, i) => t + a.w * ax[i], 0) : null);
+const scoreOf = (c, unit = null) => (unit?.axes ? unit.inc : scoreFrom(axesOf(c, unit)));
 {
   for (const c of countries) {
     c.econ = ECON[c.iso] ?? {};
     c.pf = c.econ.pf || 1; // purchasing-power factor: a dollar there buys what this many dollars buy in the US
     c.wealth = c.econ.wage != null ? c.econ.wage * c.pf : null; // the wage at US prices
-    // Quality-of-life factor: life expectancy (2% per year above or below 80) and the chance of reaching age 5.
-    // Places without the figures borrow them from the country they live most like.
-    const like = ECON[QOL_LIKE[c.iso]] ?? {};
-    c.life = c.econ.life ?? like.life ?? 75;
-    c.u5 = c.econ.u5 ?? like.u5 ?? (c.life >= 78 ? 4 : c.life >= 70 ? 15 : 50);
-    c.qol = Math.exp(0.02 * (c.life - 80)) * (1 - c.u5 / 1000);
     if (c.wealth != null) ratedCountries.push(c);
+  }
+  // The national axes. Places without a figure borrow it from the country they live most like, else take the
+  // world's middle value.
+  const mid = (k) => { const v = countries.map((c) => c.econ[k]).filter((x) => x != null).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const MID = Object.fromEntries(['life', 'u5', 'edu', 'hom', 'va'].map((k) => [k, mid(k)]));
+  for (const c of countries) {
+    const like = ECON[QOL_LIKE[c.iso]] ?? {};
+    const get = (k) => c.econ[k] ?? like[k] ?? MID[k];
+    c.life = get('life');
+    c.nat = [
+      clamp100(((c.life - 50) / 35) * 100 - get('u5') / 10),
+      clamp100(((get('edu') - 4) / 10) * 100),
+      clamp100((100 * Math.log(40 / Math.max(get('hom'), 0.2))) / Math.log(40 / 0.2)),
+      clamp100((get('va') + 2.5) * 20),
+    ];
   }
   ratedCountries.sort((x, y) => y.wealth - x.wealth);
   let richer = 0, sum = 0;
@@ -1629,7 +1666,8 @@ function makeRecord(f, n) {
     n, country: c, unit, lon: f.lon, lat: f.lat, p: f.p.clone(),
     share: shareOf(c, unit),
     ratio: unit?.ratio ?? 1, // this place's GDP per person relative to the national average (spending is scaled the same way)
-    wealth: scoreOf(c, unit),                                              // the score: ranks and colours
+    axes: unit?.axes ?? axesOf(c, unit),
+    wealth: scoreOf(c, unit),                                              // the life score: ranks and colours
     ppp: c.wealth != null ? c.wealth * (unit?.ratio ?? 1) : null,          // the wage at purchasing power
     bonus: unit?.bonus ?? 1,
     wage: c.wealth != null ? (c.wealth / c.pf) * (unit?.ratio ?? 1) : null, // in plain dollars: what is shown
@@ -1757,6 +1795,32 @@ function link(text, href, title) {
   return a;
 }
 
+// The six axes as a radar: the place filled in its tier colour, the country as a whole dashed behind it.
+const SVGNS = 'http://www.w3.org/2000/svg';
+function radarSvg(ax, base, color) {
+  const W = 260, H = 178, cx = W / 2, cy = 92, R = 60, n = AXES.length;
+  const el = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const at = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(a) * R * (v / 100), cy + Math.sin(a) * R * (v / 100)]; };
+  const poly = (vals) => vals.map((v, i) => at(i, v).map((x) => x.toFixed(1)).join(',')).join(' ');
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'radar', role: 'img' });
+  svg.setAttribute('aria-label', AXES.map((a, i) => `${tr(`ax_${a.key}`)} ${Math.round(ax[i])}`).join(', '));
+  for (const r of [25, 50, 75, 100]) svg.append(el('polygon', { points: poly(AXES.map(() => r)), class: 'radar-grid' }));
+  for (let i = 0; i < n; i++) { const [x, y] = at(i, 100); svg.append(el('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'radar-grid' })); }
+  if (base) svg.append(el('polygon', { points: poly(base), class: 'radar-base' }));
+  svg.append(el('polygon', { points: poly(ax), fill: color, 'fill-opacity': 0.28, stroke: color, 'stroke-width': 1.6 }));
+  AXES.forEach((a, i) => {
+    const [x, y] = at(i, 122), cos = Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / n);
+    const t = el('text', { x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end', class: 'radar-label' });
+    t.textContent = `${tr(`ax_${a.key}`)} `;
+    const v = el('tspan', { class: 'radar-value' });
+    v.textContent = Math.round(ax[i]);
+    t.append(v);
+    svg.append(t);
+  });
+  if (base) { const t = el('text', { x: W - 2, y: H - 2, 'text-anchor': 'end', class: 'radar-note' }); t.textContent = tr('radarBase'); svg.append(t); }
+  return svg;
+}
+
 function showCard(res) {
   shown = res;
   const c = res.country, unit = res.unit, e = c.econ;
@@ -1797,8 +1861,7 @@ function showCard(res) {
     [tr(rough ? 'medianWageEst' : 'medianWage'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wage)}` }) : na],
     [tr('wagePpp'), res.ppp != null ? `≈ ${usd(res.ppp)}` : na],
     ...(res.bonus > 1 ? [[tr('cityBonus'), `+${fmt((res.bonus - 1) * 100, 0)}% · ${tr('nPeople', { n: approx(bonusPop(res.unit)) })}`]] : []),
-    ...(res.wealth != null ? [[tr('qolBonus'), `${c.qol >= 1 ? '+' : '−'}${fmt(Math.abs(c.qol - 1) * 100, 0)}% · ${tr('years', { n: fmt(c.life, 1) })}`],
-      [tr('scoreLabel'), `≈ ${usd(res.wealth)}`]] : []),
+    ...(res.wealth != null ? [[tr('scoreLabel'), `${pts(res.wealth)} / 100`]] : []),
     local ? [tr('avgOf', { country }), `${c.econ.wageEst ? '≈ ' : ''}${usd(c.wealth / c.pf)}`]
       : [tr('spend'), e.hh != null ? `${c.econ.est ? '≈ ' : ''}${usd(e.hh)}` : na],
     [tr(local || c.econ.medEst ? 'medianIncomeEst' : 'medianIncome'), e.med != null ? tr('perYear', { amount: `${local || c.econ.medEst ? '≈ ' : ''}${usd(e.med * res.ratio)}` }) : na],
@@ -1820,6 +1883,7 @@ function showCard(res) {
   ].filter(Boolean).join(' · ');
   const dl = $('card-stats');
   dl.textContent = '';
+  $('card-radar').replaceChildren(...(res.axes ? [radarSvg(res.axes, unit ? axesOf(c) : null, res.tier?.color ?? '#ffb547')] : []));
   for (const [label, value] of rows) {
     const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = label; dd.textContent = value;
@@ -2133,10 +2197,10 @@ function buildRanking() {
     if (withCities.has(c) || c.wealth == null) continue;
     ranking.push((c.entry = { name: LONE_CITY[c.iso]?.[0] ?? cName(c), native: null, parent: null, country: c, ratio: 1, pop: c.gridPop ?? 0, whole: true }));
   }
-  for (const p of ranking) { p.ppp = p.country.wealth * p.ratio; p.inc = scoreOf(p.country, p); p.wage = p.ppp / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio * (p.bonus ?? 1) : null; }
+  for (const p of ranking) { p.ppp = p.country.wealth * p.ratio; p.axes = axesOf(p.country, p); p.inc = scoreFrom(p.axes); p.wage = p.ppp / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio * (p.bonus ?? 1) : null; }
   ranking.sort((a, b) => b.inc - a.inc);
   // Births at sea come last: there is no wage to rank them by, but the pin can still roll until one.
-  ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, ppp: null, wage: null, mw: null, share: SEA.births / total }));
+  ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, axes: null, ppp: null, wage: null, mw: null, share: SEA.births / total }));
   ranking.forEach((p, i) => { p.rank = i + 1; });
 }
 
@@ -2225,6 +2289,7 @@ const RANK_PAGE = 50;
 const RANK_COLS = { // key → [value to sort on, direction of the first click]
   rank: [(p) => p.rank, 1], name: [(p) => p.name, 1], country: [(p) => cName(p.country), 1],
   share: [(p) => p.share, -1], wage: [(p) => p.wage, -1], ppp: [(p) => p.ppp, -1], score: [(p) => p.inc, -1], wealth: [(p) => p.mw, -1],
+  ...Object.fromEntries(AXES.map((a, i) => [`ax${i}`, [(p) => p.axes?.[i], -1]])),
 };
 let rankSort = 'rank', rankDir = 1, rankPage = 0;
 const pctText = (share) => { const pct = share * 100; return `${pct >= 0.1 ? fmt(pct, 2) : Number(pct.toPrecision(2)).toLocaleString(NUM_LOCALE, { maximumSignificantDigits: 2 })}%`; };
@@ -2262,7 +2327,7 @@ function renderRanking() {
     const share = document.createElement('em'); share.textContent = pctText(p.share); share.title = oneInText(p.share);
     const amount = document.createElement('b'); amount.textContent = p.wage != null ? usd(p.wage) : '–';
     const ppp = document.createElement('b'); ppp.className = 'ppp'; ppp.textContent = p.ppp != null ? usd(p.ppp) : '–';
-    const score = document.createElement('b'); score.className = 'score'; score.textContent = p.inc != null ? usd(p.inc) : '–';
+    const score = document.createElement('b'); score.className = 'score'; score.textContent = p.inc != null ? pts(p.inc) : '–';
     const wl = document.createElement('u'); wl.textContent = p.mw != null ? `≈ ${money(p.mw)}` : '–'; wl.title = tr('avgWealth');
     const go = document.createElement('button');
     go.type = 'button';
@@ -2283,7 +2348,15 @@ function renderRanking() {
     const acts = document.createElement('span');
     acts.className = 'acts';
     acts.append(here, go);
-    li.append(rank, nm, share, amount, ppp, score, wl, acts);
+    const axes = AXES.map((a, i) => {
+      const cell = document.createElement('span');
+      cell.className = 'ax';
+      const v = p.axes?.[i];
+      cell.textContent = v != null ? Math.round(v) : '–';
+      if (v != null) cell.style.color = `hsl(${Math.round(v * 1.2)}, 70%, 68%)`; // red (0) to green (100)
+      return cell;
+    });
+    li.append(rank, nm, share, amount, ppp, wl, ...axes, score, acts);
     list.append(li);
   }
   list.scrollTop = 0;
@@ -2298,6 +2371,12 @@ for (const btn of document.querySelectorAll('#rank-head button')) {
     if (rankSort === key) rankDir = -rankDir; else { rankSort = key; rankDir = RANK_COLS[key][1]; }
     rankPage = 0;
     renderRanking();
+  });
+}
+for (const btn of document.querySelectorAll('#rank-views button')) {
+  btn.addEventListener('click', () => {
+    $('ranking').classList.toggle('life', btn.dataset.view === 'life');
+    for (const b of document.querySelectorAll('#rank-views button')) b.classList.toggle('on', b === btn);
   });
 }
 $('rank-prev').addEventListener('click', () => { rankPage--; renderRanking(); });
