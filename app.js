@@ -90,8 +90,8 @@ function randomPointIn(c) {
 }
 
 // ───────────────────────── population-weighted places ─────────────────────────
-// data/units.png holds, per 0.1° cell, the id of the "choice" it belongs to (a small country, a province,
-// or a district of an oversized province); data/pop.png holds how many people live in that cell.
+// data/units.webp holds, per 0.1° cell, the id of the "choice" it belongs to (a small country, a province,
+// or a district of an oversized province); data/pop.webp holds how many people live in that cell.
 
 const grid = { w: 0, h: 0, ids: null, cells: null, cum: null, units: [] };
 
@@ -120,8 +120,8 @@ function simpleName(name) {
 async function loadGrid() {
   const [meta, ud, pd] = await Promise.all([
     fetch('data/units.json', { cache: 'no-cache' }).then((r) => r.json()),
-    readRaster('data/units.png'),
-    readRaster('data/pop.png'),
+    readRaster('data/units.webp'),
+    readRaster('data/pop.webp'),
   ]);
   const n = meta.w * meta.h, nu = meta.units.length;
   const ids = new Uint16Array(n);
@@ -248,22 +248,56 @@ function buildCityPlaces() {
     // nothing (Chigasaki, squeezed between its neighbours, kept a sliver of coast): a city whose area holds under
     // 40% of its own population (judged on at most 400,000, since listed figures for big cities are whole metro
     // areas) is dropped and its cells shared out again among the rest.
-    let active = chosen;
+    let active = chosen, dropped = null;
     for (let pass = 0; ; pass++) {
-      for (const p of active) { p.pop = 0; p.ratio = 0; p.x0 = w; p.y0 = h; p.x1 = 0; p.y1 = 0; }
+      // After the first pass only the cells of dropped cities move: removing a city never changes which of the
+      // remaining ones is nearest to any other cell.
+      if (!dropped) for (const p of active) { p.pop = 0; p.ratio = 0; p.x0 = w; p.y0 = h; p.x1 = 0; p.y1 = 0; }
       const n = active.length;
       const lons = Float32Array.from(active, (p) => p.city[1]), lats = Float32Array.from(active, (p) => p.city[2]);
+      // cities bucketed by whole degree, so each cell only looks at the cities around it (rings outwards until no
+      // nearer one can exist); the result is the same as checking every city, in a fraction of the time
+      const buckets = new Map();
+      for (let i = 0; i < n; i++) {
+        const key = (Math.floor(lons[i]) + 180) * 1000 + Math.floor(lats[i]) + 90;
+        const list = buckets.get(key);
+        if (list) list.push(i); else buckets.set(key, [i]);
+      }
+      const check = (i, lon, lat, cosLat) => {
+        let dl = Math.abs(lons[i] - lon);
+        if (dl > 180) dl = 360 - dl;
+        const dx = dl * cosLat, dy = lats[i] - lat;
+        return dx * dx + dy * dy;
+      };
       for (const u of country.units) {
         for (let k = u.a; k < u.b; k++) {
+          if (dropped && !dropped.has(pidK[k])) continue;
           const cell = cells[k], x = cell % w, y = (cell / w) | 0;
           const lon = -180 + (x + 0.5) * (360 / w), lat = 90 - (y + 0.5) * (180 / h);
           const cosLat = Math.cos((lat * Math.PI) / 180);
           let best = 0, bestD = Infinity;
-          for (let i = 0; i < n; i++) {
-            let dl = Math.abs(lons[i] - lon);
-            if (dl > 180) dl = 360 - dl;
-            const dx = dl * cosLat, dy = lats[i] - lat, d = dx * dx + dy * dy;
-            if (d < bestD) { bestD = d; best = i; }
+          if (n <= 24) {
+            for (let i = 0; i < n; i++) { const d = check(i, lon, lat, cosLat); if (d < bestD) { bestD = d; best = i; } }
+          } else {
+            const bx = Math.floor(lon) + 180, by = Math.floor(lat) + 90;
+            for (let r = 0; r <= 360; r++) {
+              // anything in ring r is at least r - 1 degrees away in latitude, or (r - 1) x cos(lat) in longitude
+              const floor = Math.max(r - 1, 0), minD = floor * floor * Math.min(cosLat * cosLat, 1);
+              if (minD > bestD) break;
+              for (let dy = -r; dy <= r; dy++) {
+                const yy = by + dy;
+                if (yy < 0 || yy > 180) continue;
+                const edge = dy === -r || dy === r;
+                for (let dx = -r; dx <= r; dx += edge || r === 0 ? 1 : 2 * r) {
+                  const list = buckets.get((((bx + dx) % 360) + 360) % 360 * 1000 + yy);
+                  if (!list) continue;
+                  for (const i of list) {
+                    const d = check(i, lon, lat, cosLat);
+                    if (d < bestD || (d === bestD && i < best)) { bestD = d; best = i; }
+                  }
+                }
+              }
+            }
           }
           const p = active[best], people = cum[k] - (k > u.a ? cum[k - 1] : 0);
           p.pop += people;
@@ -294,6 +328,7 @@ function buildCityPlaces() {
       if (!out.size) break;
       for (const p of out) { p.pop = 0; p.ratio = 0; }
       active = active.filter((p) => !out.has(p));
+      dropped = new Set([...out].map((p) => p.pid));
     }
     for (const p of chosen) {
       // the local factor is the regional GDP ratio as measured, with no compression or cap
@@ -2775,9 +2810,8 @@ async function boot() {
 
   const [atlas, map, bump, water] = await Promise.all([
     fetch('data/countries-50m.json', { cache: 'no-cache' }).then((r) => r.json()),
-    // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), 4K otherwise
-    loadTex(renderer.capabilities.maxTextureSize >= 8192 && !lowPower && Math.max(innerWidth, innerHeight) >= 900
-      ? 'textures/earth-day-8k.jpg' : 'textures/earth-blue-marble.jpg', true),
+    // the 4K daytime map first, so the globe shows sooner; the 8K one is swapped in afterwards (see below)
+    loadTex('textures/earth-blue-marble.jpg', true),
     loadTex('textures/earth-topology.png'),
     loadTex('textures/earth-water.png'),
     loadGrid(),
@@ -2887,6 +2921,16 @@ async function boot() {
   tick();
   spawnHandDart();
   $('loading').classList.add('done');
+  // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), loaded once the globe
+  // is already up: it is three times the size of the 4K one
+  if (renderer.capabilities.maxTextureSize >= 8192 && !lowPower && Math.max(innerWidth, innerHeight) >= 900) {
+    loadTex('textures/earth-day-8k.jpg', true).then((big) => {
+      const old = earth.material.map;
+      earth.material.map = big;
+      earth.material.needsUpdate = true;
+      old.dispose();
+    }).catch(() => { /* keep the 4K map */ });
+  }
 }
 
 boot().catch((err) => {

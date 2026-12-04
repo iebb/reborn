@@ -40,7 +40,7 @@ The app only needs the files in `data/`. To regenerate them:
 | `data/cities.json` | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |
 | population grid | `python3 tools/build_pop_grid.py ghs.tif cache/pop01.npy` | GHS-POP 30 arc-second raster |
 | GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |
-| `data/units.*`, `data/pop.png` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
+| `data/units.*`, `data/pop.webp` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
 
 Source URLs are in the header of each script.
 

@@ -1,0 +1,10 @@
+# Cloudflare static-asset headers. Files that change rarely are cached for a week, and served from cache while a
+# fresh copy is fetched after that; the app, its data and the page itself keep the default (revalidate each visit).
+/textures/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+/vendor/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+/flags/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800

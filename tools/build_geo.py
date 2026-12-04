@@ -1,8 +1,8 @@
 """Builds the population-weighted landing data used by the app.
 
 Outputs (in data/):
-  units.png   3600x1800 raster, RGB = 24-bit id of the "choice" (country / province / district) per 0.1° cell
-  pop.png     3600x1800 raster, RGB = 24-bit people per 0.1° cell, times POP_SCALE
+  units.webp  3600x1800 raster, RGB = 24-bit id of the "choice" (country / province / district) per 0.1° cell
+  pop.webp    3600x1800 raster, RGB = 24-bit people per 0.1° cell, times POP_SCALE
   units.json  one record per choice: [name, parent, iso2, population, x0, y0, x1, y1]
 
 Rules for what a choice is:
@@ -304,11 +304,11 @@ if os.path.exists(gdp_path):
 def save24(path, arr):
     a = arr.astype(np.uint32)
     rgb = np.dstack([(a >> 16) & 255, (a >> 8) & 255, a & 255]).astype(np.uint8)
-    Image.fromarray(rgb, 'RGB').save(path, optimize=True)
+    Image.fromarray(rgb, 'RGB').save(path, lossless=True, quality=100, method=6)  # lossless WebP: exact, and smaller than PNG
 
 
-save24(os.path.join(root, 'data/units.png'), unit)
-save24(os.path.join(root, 'data/pop.png'), np.minimum(np.rint(np.where(unit > 0, pop, 0) * POP_SCALE), 2**24 - 1))
+save24(os.path.join(root, 'data/units.webp'), unit)
+save24(os.path.join(root, 'data/pop.webp'), np.minimum(np.rint(np.where(unit > 0, pop, 0) * POP_SCALE), 2**24 - 1))
 json.dump(dict(w=W, h=H, popScale=POP_SCALE, units=records), open(os.path.join(root, 'data/units.json'), 'w', encoding='utf8'),
           ensure_ascii=False, separators=(',', ':'))
 

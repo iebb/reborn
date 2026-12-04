@@ -1,7 +1,7 @@
 """Recomputes each choice's local GDP ratio in data/units.json from the files already in data/, with no caps.
 
 ratio = the choice's GDP per person (people-weighted over its cells) / the same for its whole country.
-Inputs: data/units.png (which choice each 0.1° cell belongs to), data/pop.png (people per cell), data/units.json,
+Inputs: data/units.webp (which choice each 0.1° cell belongs to), data/pop.webp (people per cell), data/units.json,
 and the 0.1° GDP grid made by tools/build_gdp_grid.py.
 Needs numpy and Pillow.   Usage: python3 tools/build_ratios.py <gdp01.npy>
 """
@@ -20,7 +20,7 @@ def read24(name):
     return (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
 
 
-unit, pop, gdp = read24('units.png'), read24('pop.png').astype(float), np.load(sys.argv[1])
+unit, pop, gdp = read24('units.webp'), read24('pop.webp').astype(float), np.load(sys.argv[1])
 path = os.path.join(root, 'data/units.json')
 meta = json.load(open(path, encoding='utf8'))
 records = meta['units']
