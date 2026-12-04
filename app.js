@@ -1465,10 +1465,10 @@ const ECON = window.ECON_DATA ?? {};
 // with cut-offs placed so the tiers come up in the ratio 1 : 3 : 9 : 27 : 81 (see setTierCutoffs; the `min`
 // values here are only placeholders until the data has loaded).
 const TIERS = [
-  { key: 'UR', stars: 5, color: '#ff7ad9', min: 65000 },  // Switzerland, Monaco, the top US cities: about 0.3% of births
+  { key: 'UR', stars: 5, color: '#ff7ad9', min: 78000 },  // Switzerland, Monaco, Singapore, San Jose: about 0.2% of births
   { key: 'SSR', stars: 4, color: '#ffc94a', min: 32000 }, // the rest of the rich world
-  { key: 'SR', stars: 3, color: '#b88cff', min: 12000 },
-  { key: 'R', stars: 2, color: '#5fb0ff', min: 5000 },
+  { key: 'SR', stars: 3, color: '#b88cff', min: 10500 },
+  { key: 'R', stars: 2, color: '#5fb0ff', min: 3700 },
   { key: 'N', stars: 1, color: '#9aa3b2', min: 0 },
 ];
 // Walk every place a dart can land from richest to poorest, adding up its share of the world's births, and put
