@@ -1542,18 +1542,18 @@ const GLOBAL_CITY = Object.fromEntries([
 const cityBonusOf = (p) => (p?.city ? Math.max(1, (bonusPop(p) / 1e6) ** 0.05) : 1);
 // The bonus also applies to wealth: big cities hold more of it.
 
-// ── Life score: six axes, each 0 to 100, weighted: income 42%, wealth 15%, health 15%, and education, safety and
-// freedom about 9.3% each. A place's weakest axis counts a quarter and its second weakest half (see scoreFrom), so
+// ── Life score: six axes, each 0 to 100, weighted: income 45%, wealth 35%, health 8%, and education, safety and
+// freedom 4% each. A place's weakest axis counts a quarter and its second weakest half (see scoreFrom), so
 // one bad figure (crime in a US city, freedom in China) does not sink an otherwise strong place. Income and wealth
 // are the city's own; education and safety are regional where data/region-axes.json has the region (larger
 // countries); health and freedom are national. (Inequality is not a factor.)
 const AXES = [
-  { key: 'income', w: 0.42 },     // median gross wage at US prices, with the city bonus: $1,000 = 0, $150,000 = 100 (log)
-  { key: 'wealth', w: 0.15 },     // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
-  { key: 'health', w: 0.15 },     // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
-  { key: 'edu', w: 0.28 / 3 },    // expected years of school by 18: 4 = 0, 14 = 100
-  { key: 'safety', w: 0.28 / 3 }, // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
-  { key: 'freedom', w: 0.28 / 3 }, // voice and accountability, -2.5 = 0, 2.5 = 100
+  { key: 'income', w: 0.45 },     // median gross wage at US prices, with the city bonus: $1,000 = 0, $150,000 = 100 (log)
+  { key: 'wealth', w: 0.35 },     // average wealth per adult, with the bonus: $1,000 = 0, $2 million = 100 (log)
+  { key: 'health', w: 0.08 },     // life expectancy 50 = 0, 85 = 100, less a point per 10 of every 1,000 children dying by 5
+  { key: 'edu', w: 0.04 },    // expected years of school by 18: 4 = 0, 14 = 100
+  { key: 'safety', w: 0.04 }, // homicides per 100,000 people: 40 = 0, 0.2 = 100 (log)
+  { key: 'freedom', w: 0.04 }, // voice and accountability, -2.5 = 0, 2.5 = 100
 ];
 let regionAxes = {}; // iso -> admin-1 index -> { edu, hom }: the region's figure as a ratio to the country's
 const clamp100 = (v) => Math.max(0, Math.min(100, v));
