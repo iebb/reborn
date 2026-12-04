@@ -1516,7 +1516,7 @@ const QOL_LIKE = {
   CW: 'NL', AW: 'NL', SX: 'NL', BQ: 'NL', JE: 'GB', GG: 'GB', IM: 'GB', KY: 'GB', GI: 'GB', BM: 'GB', SH: 'GB', FK: 'GB',
   FO: 'DK', GL: 'DK', LI: 'CH', AI: 'KN', MS: 'KN', CK: 'NZ', NU: 'NZ',
 };
-// Big-city bonus: bigger cities pay more for the same work. Wages rise with city size to the power 0.05 (about
+// Big-city bonus, for each country's largest city only: bigger cities pay more for the same work. Wages rise with city size to the power 0.05 (about
 // 3.5% per doubling, a usual estimate), counted from a million people: 10 million gives +12%, 25 million +17%.
 // US cities are whole metros (their suburbs are merged in), so they count the metro's people, not the core city's.
 const bonusPop = (p) => (p.country.iso === 'US' ? Math.max(p.city[3], p.pop) : p.city[3]);
@@ -2118,7 +2118,14 @@ document.querySelector('.credit').addEventListener('click', (ev) => { if (!ev.ta
 
 let ranking = []; // every city, richest first; each gets .rank and .inc (income per person there)
 function buildRanking() {
-  for (const p of grid.places) if (p) p.bonus = cityBonusOf(p);
+  // Only each country's largest city gets the big-city bonus (the one place where size itself pays).
+  const largest = new Map();
+  for (const p of grid.places) {
+    if (!p?.city || p.pop <= 0) continue;
+    const top = largest.get(p.country);
+    if (!top || bonusPop(p) > bonusPop(top)) largest.set(p.country, p);
+  }
+  for (const p of grid.places) if (p) p.bonus = largest.get(p.country) === p ? cityBonusOf(p) : 1;
   ranking = grid.places.filter((p) => p && p.pop > 0 && p.country.wealth != null);
   // Places with no listed city (Pitcairn, Christmas Island...) are in the ranking under their main settlement.
   const withCities = new Set(ranking.map((p) => p.country));
