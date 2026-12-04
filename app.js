@@ -1518,7 +1518,10 @@ const QOL_LIKE = {
 };
 // Big-city bonus: bigger cities pay more for the same work. Wages rise with city size to the power 0.05 (about
 // 3.5% per doubling, a usual estimate), counted from a million people: 10 million gives +12%, 25 million +17%.
-const cityBonusOf = (p) => (p?.city ? Math.max(1, (p.city[3] / 1e6) ** 0.05) : 1);
+// US cities are whole metros (their suburbs are merged in), so they count the metro's people, not the core city's.
+const bonusPop = (p) => (p.country.iso === 'US' ? Math.max(p.city[3], p.pop) : p.city[3]);
+const cityBonusOf = (p) => (p?.city ? Math.max(1, (bonusPop(p) / 1e6) ** 0.05) : 1);
+// The bonus also applies to wealth: big cities hold more of it.
 // The score that ranks and colours a place: the wage at US prices, times the big-city bonus and the
 // quality-of-life factor.
 const scoreOf = (c, unit = null) => (c.wealth == null ? null : c.wealth * (unit?.ratio ?? 1) * (unit?.bonus ?? 1) * c.qol);
@@ -1637,7 +1640,7 @@ function makeRecord(f, n) {
     tries: f.tries || 0, beat: f.beat ?? null, exact: !!f.exact, // set when this life came from a "roll until"
     wz: f.wz ?? randNormal(), // where this life falls in its country's spread of wealth
   };
-  res.fortune = fortuneOf(c, res.wz, res.ratio);
+  res.fortune = fortuneOf(c, res.wz, res.ratio * res.bonus);
   res.tier = tierOf(res.wealth);
   return res;
 }
@@ -1687,7 +1690,7 @@ function simMakeRoom(k) {
   for (let i = 0; i < refs.length; i++) if (typeof refs[i] === 'number') refs[i] = refs[i] >= drop ? refs[i] - drop : -1;
 }
 const simWealth = (i) => (simLives.pid[i] ? grid.places[simLives.pid[i]].inc : scoreOf(countries[simLives.cidx[i]]));
-const simFortune = (i) => fortuneOf(countries[simLives.cidx[i]], simLives.wz[i], simLives.pid[i] ? grid.places[simLives.pid[i]].ratio : 1) ?? -1;
+const simFortune = (i) => fortuneOf(countries[simLives.cidx[i]], simLives.wz[i], simLives.pid[i] ? grid.places[simLives.pid[i]].ratio * grid.places[simLives.pid[i]].bonus : 1) ?? -1;
 const simShare = (i) => shareOf(countries[simLives.cidx[i]], simLives.pid[i] ? grid.places[simLives.pid[i]] : null);
 function simRecord(i) {
   let res = simLives.cache.get(i);
@@ -1793,7 +1796,7 @@ function showCard(res) {
   rows.push(
     [tr(rough ? 'medianWageEst' : 'medianWage'), res.wealth != null ? tr('perYear', { amount: `${rough}${usd(res.wage)}` }) : na],
     [tr('wagePpp'), res.ppp != null ? `≈ ${usd(res.ppp)}` : na],
-    ...(res.bonus > 1 ? [[tr('cityBonus'), `+${fmt((res.bonus - 1) * 100, 0)}% · ${tr('nPeople', { n: approx(res.unit.city[3]) })}`]] : []),
+    ...(res.bonus > 1 ? [[tr('cityBonus'), `+${fmt((res.bonus - 1) * 100, 0)}% · ${tr('nPeople', { n: approx(bonusPop(res.unit)) })}`]] : []),
     ...(res.wealth != null ? [[tr('qolBonus'), `${c.qol >= 1 ? '+' : '−'}${fmt(Math.abs(c.qol - 1) * 100, 0)}% · ${tr('years', { n: fmt(c.life, 1) })}`],
       [tr('scoreLabel'), `≈ ${usd(res.wealth)}`]] : []),
     local ? [tr('avgOf', { country }), `${c.econ.wageEst ? '≈ ' : ''}${usd(c.wealth / c.pf)}`]
@@ -1803,7 +1806,7 @@ function showCard(res) {
     [tr(local ? 'gdpHere' : 'gdp'), e.gdp != null ? `${local || c.econ.est === 2 ? '≈ ' : ''}${usd(e.gdp * res.ratio)}` : na],
   );
   if (res.fortune != null) rows.push([tr('yourWealth'), `${usd(res.fortune)} · ${tr('richerThan', { pct: fmt(Math.min(normCdf(res.wz) * 100, 99.9), 1) })}`]);
-  if (e.aw != null) rows.push([tr('avgWealth'), `${local || e.wEst ? '≈ ' : ''}${usd(e.aw * res.ratio)}`]); // estimated for a city
+  if (e.aw != null) rows.push([tr('avgWealth'), `${local || e.wEst ? '≈ ' : ''}${usd(e.aw * res.ratio * res.bonus)}`]); // estimated for a city, with the big-city bonus
   rows.push(
     [tr('life'), e.life != null ? tr('years', { n: fmt(e.life, 1) }) : na],
     [tr('reach5'), e.u5 != null ? `${fmt(100 - e.u5 / 10, 1)}%` : na],
@@ -2123,7 +2126,7 @@ function buildRanking() {
     if (withCities.has(c) || c.wealth == null) continue;
     ranking.push((c.entry = { name: LONE_CITY[c.iso]?.[0] ?? cName(c), native: null, parent: null, country: c, ratio: 1, pop: c.gridPop ?? 0, whole: true }));
   }
-  for (const p of ranking) { p.ppp = p.country.wealth * p.ratio; p.inc = scoreOf(p.country, p); p.wage = p.ppp / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio : null; }
+  for (const p of ranking) { p.ppp = p.country.wealth * p.ratio; p.inc = scoreOf(p.country, p); p.wage = p.ppp / p.country.pf; p.share = p.whole ? p.country.births / total : shareOf(p.country, p); p.mw = p.country.econ.aw != null ? p.country.econ.aw * p.ratio * (p.bonus ?? 1) : null; }
   ranking.sort((a, b) => b.inc - a.inc);
   // Births at sea come last: there is no wage to rank them by, but the pin can still roll until one.
   ranking.push((SEA.entry = { name: cName(SEA), native: null, parent: null, country: SEA, ratio: 1, pop: 0, whole: true, inc: null, ppp: null, wage: null, mw: null, share: SEA.births / total }));
