@@ -37,10 +37,11 @@ The app only needs the files in `data/`. To regenerate them:
 | local ratios in `data/units.json` | `python3 tools/build_ratios.py cache/gdp01.npy` | the GDP grid; no caps |
 | `data/pip-median.json` | `python3 tools/build_pip.py pip.json` | World Bank Poverty and Inequality Platform |
 | `data/econ.js` | `node tools/build-econ.mjs` | World Bank API, `data/pip-median.json`, `data/wealth.wiki` (Wikipedia: wealth per adult) |
-| `data/cities.json` | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |
+| `data/cities.json` (build input, not deployed) | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |
 | population grid | `python3 tools/build_pop_grid.py ghs.tif cache/pop01.npy` | GHS-POP 30 arc-second raster |
 | GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |
 | `data/units.*`, `data/pop.webp` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
+| `data/places.*` | `node tools/build_places.mjs` (rerun after the grids or the city list change) | which towns count as cities and which map squares belong to each, worked out ahead of time |
 
 Source URLs are in the header of each script.
 
