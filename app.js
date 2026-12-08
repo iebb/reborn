@@ -950,6 +950,17 @@ function makeDart() {
 // The globe shows the latest LIVE_KEEP lives (fewer on phones); older dots and darts are overwritten in turn.
 const LIVE_KEEP = Math.min(screen.width, screen.height) <= 760 || lowPower ? 30000 : 100000; // by screen: a hidden tab reports no width
 
+// Mark one item of a big buffer as changed, so only the changed stretch goes to the GPU rather than the whole
+// buffer (100,000 darts' matrices are 6 MB). Changes between two frames merge into one stretch.
+function markChanged(attr, slot) {
+  const n = attr.itemSize;
+  const r = attr.updateRanges[0];
+  if (!r) { attr.lo = attr.hi = slot; } else { attr.lo = Math.min(attr.lo, slot); attr.hi = Math.max(attr.hi, slot); }
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(attr.lo * n, (attr.hi - attr.lo + 1) * n);
+  attr.needsUpdate = true;
+}
+
 const pins = (() => {
   const tri = [], col = [], c = new THREE.Color();
   const face = (hex, ...pts) => { c.set(hex); for (const p of pts) { tri.push(...p); col.push(c.r, c.g, c.b); } };
@@ -1003,7 +1014,7 @@ const pins = (() => {
       mesh.setMatrixAt(slot, m4);
       refs[slot] = ref;
       mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
+      markChanged(mesh.instanceMatrix, slot);
     },
     clear() { count = 0; head = 0; mesh.count = 0; refs.length = 0; },
   };
@@ -1047,9 +1058,10 @@ const dots = (() => {
       if (count === cap) head = (slot + 1) % cap;
       geometry.attributes.position.setXYZ(slot, p.x * 1.004, p.y * 1.004, p.z * 1.004);
       geometry.attributes.color.setXYZ(slot, color.r, color.g, color.b);
-      geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
+      markChanged(geometry.attributes.position, slot);
+      markChanged(geometry.attributes.color, slot);
       geometry.setDrawRange(0, count);
-      material.size = dotSize();
+      if (count % 64 === 1 || count < 400) material.size = dotSize(); // it changes slowly with the count
     },
     set plain(v) { const map = v ? plain : outlined; if (material.map !== map) { material.map = map; material.needsUpdate = true; } },
     clear() { count = 0; head = 0; geometry.setDrawRange(0, 0); material.size = dotSize(); },
@@ -1227,13 +1239,14 @@ function stepFlight(dt) {
   if (u >= 1) land(f);
 }
 
+const RING_GEO = new THREE.RingGeometry(0.022, 0.027, 40);
 // Impact pulse + glowing dot at the birthplace, in the colour of the pull's rarity.
 function addImpact(res, p, dart) {
   const normal = p.clone();
   const color = new THREE.Color(res.tier?.color ?? '#ffb547');
   dots.add(normal, color);
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.022, 0.027, 40),
+    RING_GEO, // one shape for every pulse; each has its own material only for its colour and fade
     new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
   );
   ring.position.copy(normal).multiplyScalar(1.006);
@@ -1244,7 +1257,9 @@ function addImpact(res, p, dart) {
 }
 
 const DOTS_ONLY_ABOVE = 1000; // more lives than this on the globe: no darts, only plain dots
-const MAX_DARTS = 600; // full dart models kept; older ones turn into the simplified kind, so none ever disappears
+// Full dart models kept: each is its own draw call with a costly lit material, so only the newest are kept as
+// models; older ones turn into the simplified kind (all drawn in one call), so none ever disappears.
+const MAX_DARTS = 60;
 function keepDart(dart) {
   landed.push(dart);
   if (landed.length > MAX_DARTS) {
@@ -2653,7 +2668,7 @@ function tick() {
     const u = r.t / 0.9;
     r.mesh.scale.setScalar((1 + u * 2.6) * r.k * Math.min(zf * 2.2, 1));
     r.mesh.material.opacity = Math.max(1 - u, 0);
-    if (u >= 1) { globe.remove(r.mesh); rings.splice(i, 1); }
+    if (u >= 1) { globe.remove(r.mesh); r.mesh.material.dispose(); rings.splice(i, 1); }
   }
   if (shake) {
     shake.t += dt;
