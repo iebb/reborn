@@ -20,9 +20,10 @@ def read24(name):
     return (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
 
 
-unit, pop, gdp = read24('units.webp'), read24('pop.webp').astype(float), np.load(sys.argv[1])
 path = os.path.join(root, 'data/units.json')
 meta = json.load(open(path, encoding='utf8'))
+unit, gdp = read24('units.webp'), np.load(sys.argv[1])
+pop = np.expm1((read24('pop.webp') >> 8) / meta['popLog'])  # log-scale people per cell (see build_geo.py)
 records = meta['units']
 w = np.where((gdp > 0) & (unit > 0), pop, 0)  # people in cells that have a GDP value
 nu = len(records) + 1

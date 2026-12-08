@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-tex = np.asarray(Image.open(os.path.join(root, 'textures/earth-blue-marble.jpg')).convert('RGB'), dtype=np.float32) / 255
+tex = np.asarray(Image.open(os.path.join(root, 'textures/earth-4k.webp')).convert('RGB'), dtype=np.float32) / 255
 TH, TW = tex.shape[:2]
 
 

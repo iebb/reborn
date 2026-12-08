@@ -41,6 +41,7 @@ The app only needs the files in `data/`. To regenerate them:
 | population grid | `python3 tools/build_pop_grid.py ghs.tif cache/pop01.npy` | GHS-POP 30 arc-second raster |
 | GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |
 | `data/units.*`, `data/pop.webp` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
+| `data/borders.json` | `npm i --no-save topojson-client topojson-simplify && node tools/build_borders.mjs` | world-atlas `countries-50m.json` (build input, not deployed), simplified to a fifth of the points |
 | `data/places.*` | `node tools/build_places.mjs` (rerun after the grids or the city list change) | which towns count as cities and which map squares belong to each, worked out ahead of time |
 
 Source URLs are in the header of each script.

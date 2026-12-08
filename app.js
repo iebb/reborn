@@ -91,12 +91,12 @@ function randomPointIn(c) {
 
 // ───────────────────────── population-weighted places ─────────────────────────
 // data/units.webp holds, per 0.1° cell, the id of the "choice" it belongs to (a small country, a province,
-// or a district of an oversized province); data/pop.webp holds how many people live in that cell.
+// or a district of an oversized province); data/pop.webp holds how many people live in that cell (log scale).
 
 const grid = { w: 0, h: 0, ids: null, cells: null, cum: null, units: [] };
 
 async function readRaster(url) {
-  const blob = await (await fetch(url, { cache: 'no-cache' })).blob();
+  const blob = await (await fetch(url)).blob();
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const cv = document.createElement('canvas');
   cv.width = bmp.width; cv.height = bmp.height;
@@ -119,7 +119,7 @@ function simpleName(name) {
 
 async function loadGrid() {
   const [meta, ud, pd] = await Promise.all([
-    fetch('data/units.json', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('data/units.json').then((r) => r.json()),
     readRaster('data/units.webp'),
     readRaster('data/pop.webp'),
   ]);
@@ -138,11 +138,11 @@ async function loadGrid() {
   for (let i = 0, j = 0; i < n; i++, j += 4) {
     const id = ids[i];
     if (!id) continue;
-    const p = (pd[j] << 16) | (pd[j + 1] << 8) | pd[j + 2];
-    if (!p) continue;
+    const q = (pd[j] << 8) | pd[j + 1]; // people as ln(1 + people) x popLog, 10 bits (within 1.4% of the source)
+    if (!q) continue;
     const k = cursor[id]++;
     cells[k] = i;
-    cum[k] = p / meta.popScale;
+    cum[k] = Math.expm1(q / meta.popLog);
   }
   const byIso = new Map(countries.map((c) => [c.iso, c]));
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
@@ -169,7 +169,7 @@ const plainName = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 // each square's place id. Here they only need their people, local GDP ratio and extent added up.
 async function loadPlaces() {
   const [{ places: rows }, pd] = await Promise.all([
-    fetch('data/places.json', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('data/places.json').then((r) => r.json()),
     readRaster('data/places.webp'),
   ]);
   return { rows, pd };
@@ -2670,16 +2670,16 @@ function tick() {
 async function boot() {
 
   const [atlas, map, bump, water, , placeData] = await Promise.all([
-    fetch('data/countries-50m.json', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('data/borders.json').then((r) => r.json()), // Natural Earth 1:50m, simplified
     // the 4K daytime map first, so the globe shows sooner; the 8K one is swapped in afterwards (see below)
-    loadTex('textures/earth-blue-marble.jpg', true),
-    loadTex('textures/earth-topology.png'),
-    loadTex('textures/earth-water.png'),
+    loadTex('textures/earth-4k.webp', true),
+    loadTex('textures/earth-topology.webp'),
+    loadTex('textures/earth-water.webp'),
     loadGrid(),
     loadPlaces(),
-    fetch('data/region-axes.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionAxes = d; }).catch(() => {}),
-    fetch('data/us-metro.json', { cache: 'no-cache' }).then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
-    fetch('data/region-income.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
+    fetch('data/region-axes.json').then((r) => r.json()).then((d) => { regionAxes = d; }).catch(() => {}),
+    fetch('data/us-metro.json').then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
+    fetch('data/region-income.json').then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
   ]);
   buildCityPlaces(placeData);
   applyUsMetro();
@@ -2785,7 +2785,7 @@ async function boot() {
   // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), loaded once the globe
   // is already up: it is three times the size of the 4K one
   if (renderer.capabilities.maxTextureSize >= 8192 && !lowPower && Math.max(innerWidth, innerHeight) >= 900) {
-    loadTex('textures/earth-day-8k.jpg', true).then((big) => {
+    loadTex('textures/earth-8k.webp', true).then((big) => {
       const old = earth.material.map;
       earth.material.map = big;
       earth.material.needsUpdate = true;

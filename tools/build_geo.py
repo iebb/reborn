@@ -2,7 +2,8 @@
 
 Outputs (in data/):
   units.webp  3600x1800 raster, RGB = 24-bit id of the "choice" (country / province / district) per 0.1° cell
-  pop.webp    3600x1800 raster, RGB = 24-bit people per 0.1° cell, times POP_SCALE
+  pop.webp    3600x1800 raster, R/G = 10-bit people per 0.1° cell on a log scale: ln(1 + people) x popLog
+              (popLog in units.json; within 1.4% of the source per cell, a third of the size of exact counts)
   units.json  one record per choice: [name, parent, iso2, population, x0, y0, x1, y1]
 
 Rules for what a choice is:
@@ -26,7 +27,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 W, H = 3600, 1800
-POP_SCALE = 2
+POP_LEVELS = 1022  # 10 bits, 0 meaning nobody
 SMALL_COUNTRY = 1_000_000
 MAX_CHOICE = 10_000_000
 
@@ -308,8 +309,10 @@ def save24(path, arr):
 
 
 save24(os.path.join(root, 'data/units.webp'), unit)
-save24(os.path.join(root, 'data/pop.webp'), np.minimum(np.rint(np.where(unit > 0, pop, 0) * POP_SCALE), 2**24 - 1))
-json.dump(dict(w=W, h=H, popScale=POP_SCALE, units=records), open(os.path.join(root, 'data/units.json'), 'w', encoding='utf8'),
+people = np.where(unit > 0, pop, 0)
+pop_log = POP_LEVELS / float(np.log1p(people.max()))
+save24(os.path.join(root, 'data/pop.webp'), np.where(people > 0, np.maximum(np.rint(np.log1p(people) * pop_log), 1), 0) * 256)  # in R and G
+json.dump(dict(w=W, h=H, popLog=round(pop_log, 6), units=records), open(os.path.join(root, 'data/units.json'), 'w', encoding='utf8'),
           ensure_ascii=False, separators=(',', ':'))
 
 pops = np.array([r[3] for r in records])

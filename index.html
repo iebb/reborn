@@ -25,6 +25,20 @@
 <meta name="twitter:image" content="https://reborn.ieb.app/og.png">
 <title>Reborn — where on Earth would you be born?</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<!-- start the big downloads at once, rather than after app.js and three.js have loaded and run -->
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="app.js">
+<link rel="preload" as="image" href="textures/earth-4k.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/earth-topology.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="textures/earth-water.webp" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/pop.webp" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/units.webp" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/places.webp" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/units.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/places.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/borders.json" crossorigin="anonymous">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 </head>
 <body>
 <canvas id="scene" data-i18n-aria="title"></canvas>
@@ -179,7 +193,6 @@
 <script src="i18n.js"></script>
 <script src="data/births.js"></script>
 <script src="data/econ.js"></script>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

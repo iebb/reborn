@@ -56,11 +56,11 @@ async function loadGrid() {
   for (let i = 0, j = 0; i < n; i++, j += 4) {
     const id = ids[i];
     if (!id) continue;
-    const p = (pd[j] << 16) | (pd[j + 1] << 8) | pd[j + 2];
-    if (!p) continue;
+    const q = (pd[j] << 8) | pd[j + 1]; // people as ln(1 + people) x popLog, 10 bits (within 1.4% of the source)
+    if (!q) continue;
     const k = cursor[id]++;
     cells[k] = i;
-    cum[k] = p / meta.popScale;
+    cum[k] = Math.expm1(q / meta.popLog);
   }
   const byIso = new Map(countries.map((c) => [c.iso, c]));
   grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
