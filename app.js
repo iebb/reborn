@@ -1753,7 +1753,7 @@ function link(text, href, title) {
 // The axes as a radar: the place filled in its tier colour, the country as a whole dashed behind it.
 const SVGNS = 'http://www.w3.org/2000/svg';
 function radarSvg(ax, base, color) {
-  const W = 260, H = 178, cx = W / 2, cy = 92, R = 60, n = AXES.length;
+  const W = 260, H = 194, cx = W / 2, cy = 92, R = 60, n = AXES.length; // room below for the note
   const el = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
   const at = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(a) * R * (v / 100), cy + Math.sin(a) * R * (v / 100)]; };
   const poly = (vals) => vals.map((v, i) => at(i, v).map((x) => x.toFixed(1)).join(',')).join(' ');
@@ -2315,6 +2315,7 @@ function renderRanking() {
     list.append(li);
   }
   list.scrollTop = 0;
+  alignRankHead();
   $('rank-page').textContent = `${fmt(rankPage + 1)} / ${fmt(pages)}`;
   $('rank-prev').disabled = rankPage === 0;
   $('rank-next').disabled = rankPage >= pages - 1;
@@ -2332,6 +2333,7 @@ for (const btn of document.querySelectorAll('#rank-views button')) {
   btn.addEventListener('click', () => {
     $('ranking').classList.toggle('life', btn.dataset.view === 'life');
     for (const b of document.querySelectorAll('#rank-views button')) b.classList.toggle('on', b === btn);
+    alignRankHead();
   });
 }
 $('rank-prev').addEventListener('click', () => { rankPage--; renderRanking(); });
@@ -2342,7 +2344,19 @@ $('ranking-open').addEventListener('click', () => {
   rankPage = 0;
   renderRanking();
   $('ranking').hidden = false;
+  alignRankHead();
 });
+// The heading row lines up with the rows below whatever the list's scrollbar takes (none on phones, some on desktops):
+// its right padding is set so that its columns end where the rows' columns end.
+function alignRankHead() {
+  const head = $('rank-head'), first = $('rank-list').querySelector('li');
+  if (!first || $('ranking').hidden) return;
+  head.style.paddingRight = '';
+  const pad = parseFloat(getComputedStyle(head).paddingRight);
+  const d = head.getBoundingClientRect().right - pad - (first.getBoundingClientRect().right - parseFloat(getComputedStyle(first).paddingRight));
+  head.style.paddingRight = `${Math.max(pad + d, 0)}px`;
+}
+addEventListener('resize', alignRankHead);
 $('ranking-close').addEventListener('click', () => { $('ranking').hidden = true; });
 $('rank-search').addEventListener('input', () => { rankPage = 0; renderRanking(); });
 

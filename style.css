@@ -592,7 +592,15 @@ kbd {
   }
   .card:not(.open) .stats, .card:not(.open) .card-spot, .card:not(.open) .card-note { display: none; }
   .card.open .card-brief { display: none; }
-  .card.open { padding-bottom: 34px; }
+  /* open: the button rides along the card's bottom edge on a fading bar, instead of sitting over the text */
+  .card.open .card-more {
+    position: sticky; bottom: -12px;
+    margin: 6px -14px -12px; padding: 14px 14px 12px;
+    box-sizing: border-box; width: calc(100% + 28px); /* a button only stretches across when told to */
+    text-align: right;
+    background: linear-gradient(to bottom, rgba(12, 16, 28, 0), rgba(12, 16, 28, 0.97) 45%);
+  }
+  .card-radar .radar { max-width: 250px; }
   .stats { gap: 8px 12px; margin-top: 10px; padding-top: 10px; }
   .stats dd { font-size: 13.5px; }
   .card-spot { margin-top: 10px; padding-top: 9px; font-size: 13px; }
