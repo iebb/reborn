@@ -2,6 +2,8 @@
   // Static site served straight from this folder (see .assetsignore for what is left out).
   "name": "reborn",
   "compatibility_date": "2026-11-20",
+  // stamps index.html with each file's content version just before uploading (see tools/stamp.mjs)
+  "build": { "command": "node tools/stamp.mjs" },
   "assets": { "directory": "." },
   "routes": [{ "pattern": "reborn.ieb.app", "custom_domain": true }]
 }

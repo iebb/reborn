@@ -12,6 +12,13 @@ const NUM_LOCALE = { 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }[LANG] ?? LANG;
 const fmt = (n, digits) => n.toLocaleString(NUM_LOCALE, digits == null ? undefined : { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const shortFmt = new Intl.NumberFormat(NUM_LOCALE, { notation: 'compact', maximumSignificantDigits: 2 });
 const compactFmt = new Intl.NumberFormat(NUM_LOCALE, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 });
+// Asset URLs carry their content's version ("data/pop.webp?v=3f2a…"), filled in by tools/stamp.mjs at deploy, so
+// browsers can keep them for a year and still get a new file the moment it changes. Unversioned when run locally.
+const asset = (p) => (window.ASSET_V?.[p] ? `${p}?v=${window.ASSET_V[p]}` : p);
+// The globe is only redrawn while something moves; anything that changes the picture calls wake() to keep drawing
+// for a moment (seconds).
+let awake = 1;
+const wake = (s = 0.6) => { awake = Math.max(awake, s); };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Phones and small tablets: lighter textures, and the globe sits higher to leave room for the card.
 const compact = () => innerWidth <= 760;
@@ -119,9 +126,9 @@ function simpleName(name) {
 
 async function loadGrid() {
   const [meta, ud, pd] = await Promise.all([
-    fetch('data/units.json').then((r) => r.json()),
-    readRaster('data/units.webp'),
-    readRaster('data/pop.webp'),
+    fetch(asset('data/units.json')).then((r) => r.json()),
+    readRaster(asset('data/units.webp')),
+    readRaster(asset('data/pop.webp')),
   ]);
   const n = meta.w * meta.h, nu = meta.units.length;
   const ids = new Uint16Array(n);
@@ -169,8 +176,8 @@ const plainName = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 // each square's place id. Here they only need their people, local GDP ratio and extent added up.
 async function loadPlaces() {
   const [{ places: rows }, pd] = await Promise.all([
-    fetch('data/places.json').then((r) => r.json()),
-    readRaster('data/places.webp'),
+    fetch(asset('data/places.json')).then((r) => r.json()),
+    readRaster(asset('data/places.webp')),
   ]);
   return { rows, pd };
 }
@@ -693,6 +700,7 @@ function showGlow(u) {
   ctx.globalCompositeOperation = 'source-over';
   glowTex.dispose();
   glowTex.needsUpdate = true;
+  wake();
   // the patch of sphere it sits on
   const lon0 = -180 + x0 * (360 / gw), lon1 = -180 + (x1 + 1) * (360 / gw), lat0 = 90 - y0 * (180 / gh), lat1 = 90 - (y1 + 1) * (180 / gh);
   const nx = Math.min(48, Math.max(2, w)), ny = Math.min(48, Math.max(2, h));
@@ -727,6 +735,7 @@ function drawOverlay(country, unit) {
   if (country && !(unit?.pid && showGlow(unit))) paintPlace(octx, country, unit, true);
   drawArea(octx);
   overlayTex.needsUpdate = true;
+  wake();
 }
 const redrawOverlay = () => drawOverlay(shown?.country ?? null, shown?.unit ?? null);
 
@@ -776,6 +785,7 @@ function syncArea() {
 
 const ribA = new THREE.Vector3(), ribB = new THREE.Vector3();
 function buildAreaRibbon(width) {
+  wake();
   areaWidth = width;
   const n = areaPath.length, pos = [], idx = [];
   for (let i = 0; i < n; i++) {
@@ -847,6 +857,7 @@ function makeTile(z, x, y) {
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     mat.map = tex; mat.needsUpdate = true;
     mesh.visible = true;
+    wake(); // it fades in
     tile.ready = true;
   }, undefined, () => { tile.ready = true; tile.failed = true; }); // offline or no imagery here: stay on the base map
   tileGroup.add(mesh);
@@ -959,6 +970,7 @@ function markChanged(attr, slot) {
   attr.clearUpdateRanges();
   attr.addUpdateRange(attr.lo * n, (attr.hi - attr.lo + 1) * n);
   attr.needsUpdate = true;
+  wake();
 }
 
 const pins = (() => {
@@ -2436,6 +2448,9 @@ $('draw-undo').addEventListener('click', () => {
 });
 canvas.addEventListener('dblclick', () => { if (drawing) finishDrawing(); });
 
+// any input may change the picture (hovering, a key, a scroll): keep drawing for a moment
+for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(type, () => wake(1), { capture: true, passive: true });
+
 addEventListener('keydown', (ev) => {
   if (ev.code === 'Escape') { $('gacha').hidden = true; $('settings').hidden = true; $('ranking').hidden = true; if (drawing) endDrawing(); }
   if (ev.target.closest?.('button, a, [role=button], input, select, textarea, label')) return; // let keys reach the focused control
@@ -2576,6 +2591,7 @@ canvas.addEventListener('pointercancel', endPointer);
 // ───────────────────────── frame loop ─────────────────────────
 
 function resize() {
+  wake();
   const w = innerWidth, h = innerHeight;
   if (!(w > 0 && h > 0)) return; // hidden or zero-size window: keep the last good camera
   renderer.setSize(w, h, false);
@@ -2594,8 +2610,29 @@ addEventListener('resize', resize);
 const clock = new THREE.Clock();
 let time = 0;
 
+// What is moving right now: 0 nothing, 1 only the idle spin, 2 anything else (a throw, the camera, a drag...).
+function motion() {
+  const camMoving = Math.abs(camTarget - camDist) > 1e-3 * Math.max(camDist - 1, 1e-3) || camDir.angleTo(camDirTarget) > 1e-4;
+  const handMoving = handDart && handDart.position.distanceTo(aiming?.pos ?? hand) > 0.01 * Math.max(handD, 0.01);
+  if (flight || volley.length || wobbles.length || rings.length || shake || aiming || rotating || pinch || drawing
+    || handDelay > 0 || camMoving || handMoving) return 2;
+  return autoSpin ? 1 : 0;
+}
+let carry = 0, frameNo = 0;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  // Nothing moving and nothing changed: keep the last frame on screen and skip the work (saves battery on phones,
+  // where this would otherwise redraw 60 times a second over a still picture). On low-power devices the idle spin
+  // alone is drawn at half the frame rate.
+  const raw = clock.getDelta() + carry, m = motion();
+  carry = 0;
+  if (m) wake(0.3);
+  if (awake <= 0 || (m === 1 && lowPower && awake <= 0.3 && frameNo++ % 2)) {
+    if (awake > 0) carry = raw;
+    requestAnimationFrame(tick);
+    return;
+  }
+  awake -= raw;
+  const dt = Math.min(raw, 0.05);
   time += dt;
 
   // One bad number in the globe's rotation or the camera would blank the view for good: recover instead.
@@ -2685,16 +2722,16 @@ function tick() {
 async function boot() {
 
   const [atlas, map, bump, water, , placeData] = await Promise.all([
-    fetch('data/borders.json').then((r) => r.json()), // Natural Earth 1:50m, simplified
+    fetch(asset('data/borders.json')).then((r) => r.json()), // Natural Earth 1:50m, simplified
     // the 4K daytime map first, so the globe shows sooner; the 8K one is swapped in afterwards (see below)
-    loadTex('textures/earth-4k.webp', true),
-    loadTex('textures/earth-topology.webp'),
-    loadTex('textures/earth-water.webp'),
+    loadTex(asset('textures/earth-4k.webp'), true),
+    loadTex(asset('textures/earth-topology.webp')),
+    loadTex(asset('textures/earth-water.webp')),
     loadGrid(),
     loadPlaces(),
-    fetch('data/region-axes.json').then((r) => r.json()).then((d) => { regionAxes = d; }).catch(() => {}),
-    fetch('data/us-metro.json').then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
-    fetch('data/region-income.json').then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
+    fetch(asset('data/region-axes.json')).then((r) => r.json()).then((d) => { regionAxes = d; }).catch(() => {}),
+    fetch(asset('data/us-metro.json')).then((r) => r.json()).then((rows) => { usMetro = rows; }).catch(() => {}),
+    fetch(asset('data/region-income.json')).then((r) => r.json()).then((d) => { regionIncome = d; }).catch(() => {}),
   ]);
   buildCityPlaces(placeData);
   applyUsMetro();
@@ -2800,10 +2837,11 @@ async function boot() {
   // 8K daytime map where the GPU and screen can use it (it keeps the zoomed-in view sharp), loaded once the globe
   // is already up: it is three times the size of the 4K one
   if (renderer.capabilities.maxTextureSize >= 8192 && !lowPower && Math.max(innerWidth, innerHeight) >= 900) {
-    loadTex('textures/earth-8k.webp', true).then((big) => {
+    loadTex(asset('textures/earth-8k.webp'), true).then((big) => {
       const old = earth.material.map;
       earth.material.map = big;
       earth.material.needsUpdate = true;
+      wake();
       old.dispose();
     }).catch(() => { /* keep the 4K map */ });
   }
@@ -2822,4 +2860,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { beatShare, wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { motion, awake: () => awake, beatShare, wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

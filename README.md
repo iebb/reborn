@@ -59,4 +59,12 @@ Flags: Twemoji (CC BY 4.0).
 
 ## Licence
 
+## Caching and deploys
+
+`wrangler deploy` (and Cloudflare's build on every push) first runs `tools/stamp.mjs`, which adds each script's,
+stylesheet's, texture's and data file's content version to its URL in `index.html` (`app.js?v=…`). Those files are
+cached for a year (`_headers`); `index.html` is checked on every visit, so a change reaches visitors on the next
+load. Locally nothing is stamped. After a local `wrangler deploy`, discard the stamped `index.html`
+(`git checkout index.html`).
+
 Code: MIT (see `LICENSE`). The data, textures and flags keep the licences of their sources listed above.
