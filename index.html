@@ -29,13 +29,15 @@
 <!-- start the big downloads at once, rather than after app.js and three.js have loaded and run -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="app.js">
-<link rel="preload" as="image" href="textures/earth-4k.webp" crossorigin="anonymous">
+<!-- phones take the 2K map, everything else the 4K one (the same test as PHONE in app.js) -->
+<link rel="preload" as="image" href="textures/earth-2k.webp" crossorigin="anonymous" media="(pointer: coarse) and (max-device-width: 600px), (pointer: coarse) and (max-device-height: 600px)">
+<link rel="preload" as="image" href="textures/earth-4k.webp" crossorigin="anonymous" media="not all and (pointer: coarse), (min-device-width: 600.02px) and (min-device-height: 600.02px)">
 <link rel="preload" as="image" href="textures/earth-topology.webp" crossorigin="anonymous">
 <link rel="preload" as="image" href="textures/earth-water.webp" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/pop.webp" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/units.webp" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/places.webp" crossorigin="anonymous">
-<link rel="preload" as="fetch" href="data/units.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/regions.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/places.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/borders.json" crossorigin="anonymous">
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>

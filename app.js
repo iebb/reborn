@@ -22,6 +22,8 @@ const wake = (s = 0.6) => { awake = Math.max(awake, s); };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Phones and small tablets: lighter textures, and the globe sits higher to leave room for the card.
 const compact = () => innerWidth <= 760;
+// Phones get a smaller Earth map. index.html preloads one or the other by this same query: keep the two in step.
+const PHONE = matchMedia('(pointer: coarse) and (max-device-width: 600px), (pointer: coarse) and (max-device-height: 600px)').matches;
 const lowPower = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 
 window.I18N.applyStatic({ year, n: fmt(Math.round(total)) });
@@ -112,21 +114,9 @@ async function readRaster(url) {
   return cx.getImageData(0, 0, bmp.width, bmp.height).data;
 }
 
-// Plain place names: "Osaka Prefecture" → "Osaka", "Lagos State" → "Lagos", "Suwon-si" → "Suwon".
-// A name that would be left as a bare direction ("Central Province"), a country's name or a stub is kept whole.
-const NAME_SUFFIX = /(\s+(prefecture|state|province|voivodeship|oblast|krai|governorate|county|department|region)|-(si|gun|gu|do))$/i;
-const BARE = /^(north|south|east|west|central|northern|southern|eastern|western|upper|lower|capital|federal|free|lake|river|rivers|plateau|coast|maritime)(\s|-|$)/i;
-const COUNTRY_NAMES = new Set(countries.map((c) => c.name));
-function simpleName(name) {
-  if (!name) return name;
-  const base = name.replace(/\s*[\[(][^\])]*[\])]\s*$/, '').trim() || name; // drop a trailing "(…)" or "[…]"
-  const cut = base.replace(NAME_SUFFIX, '').trim();
-  return cut.length >= 4 && !BARE.test(cut) && !COUNTRY_NAMES.has(cut) ? cut : base; // "Niger State" stays: Niger is a country
-}
-
 async function loadGrid() {
   const [meta, ud, pd] = await Promise.all([
-    fetch(asset('data/units.json')).then((r) => r.json()),
+    fetch(asset('data/regions.json')).then((r) => r.json()),
     readRaster(asset('data/units.webp')),
     readRaster(asset('data/pop.webp')),
   ]);
@@ -152,10 +142,11 @@ async function loadGrid() {
     cum[k] = Math.expm1(q / meta.popLog);
   }
   const byIso = new Map(countries.map((c) => [c.iso, c]));
-  grid.units = meta.units.map(([name, parent, iso, , x0, y0, x1, y1, ratio = 1], idx) => {
+  // [country index, local GDP ratio], plus name, parent and extent for the few with squares that belong to no city
+  grid.units = meta.units.map(([ci, ratio = 1, name = null, parent = null, x0 = 0, y0 = 0, x1 = 0, y1 = 0], idx) => {
     const id = idx + 1, a = start[id], b = start[id + 1];
     for (let k = a + 1; k < b; k++) cum[k] += cum[k - 1];
-    const u = { id, gid: id, name: simpleName(name), parent: simpleName(parent), ratio, country: byIso.get(iso), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
+    const u = { id, gid: id, name, parent, ratio, country: byIso.get(meta.isos[ci]), x0, y0, x1, y1, a, b, pop: b > a ? cum[b - 1] : 0 };
     if (u.country && u.pop > 0) (u.country.units ??= []).push(u);
     return u;
   });
@@ -2737,8 +2728,8 @@ async function boot() {
 
   const [atlas, map, bump, water, , placeData] = await Promise.all([
     fetch(asset('data/borders.json')).then((r) => r.json()), // Natural Earth 1:50m, simplified
-    // the 4K daytime map first, so the globe shows sooner; the 8K one is swapped in afterwards (see below)
-    loadTex(asset('textures/earth-4k.webp'), true),
+    // the 4K daytime map first (2K on phones), so the globe shows sooner; the 8K one is swapped in afterwards (see below)
+    loadTex(asset(PHONE ? 'textures/earth-2k.webp' : 'textures/earth-4k.webp'), true),
     loadTex(asset('textures/earth-topology.webp')),
     loadTex(asset('textures/earth-water.webp')),
     loadGrid(),
@@ -2874,4 +2865,4 @@ fetch('https://api.github.com/repos/iebb/reborn').then((r) => (r.ok ? r.json() :
 }).catch(() => {});
 
 // Small hooks for checking the simulator from the console.
-window.reborn = { motion, awake: () => awake, beatShare, wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, simpleName, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };
+window.reborn = { motion, awake: () => awake, beatShare, wageBeta: () => wageBeta, pins, rollUntilBetter, ranking: () => ranking, settings, pool, rebuildPool, drawBirth, addAreaPoint, startDrawing, finishDrawing, state2: () => ({ drawing: drawing && drawing.pts.length }), cameraObj: camera, dartAt, landed, buildCityPlaces, tiles, zoomBy, dbg: () => ({ tileLevel, tileCount: tiles.size, tilesReady: [...tiles.values()].filter((t) => t.ready && !t.failed).length, cam: camera.position.toArray(), camDir: camDir.toArray(), camDirTarget: camDirTarget.toArray(), camDist, camTarget, baseDist, handD, q: globe.quaternion.toArray(), calls: renderer.info.render.calls }), results, TIERS, focusResult, roll10, roll, pickCountry, randomPointIn, samplePlace, shareOf, nearestCity, grid, countries, throwDart, state: () => ({ lives, flying: !!flight }) };

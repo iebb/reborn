@@ -21,9 +21,9 @@ if (!process.argv.includes('--force') && mode !== 'deploy' && mode !== 'versions
 const FILES = [
   'style.css', 'app.js', 'i18n.js',
   'vendor/three.module.min.js', 'vendor/d3-array.min.js', 'vendor/d3-geo.min.js', 'vendor/topojson-client.min.js',
-  'data/births.js', 'data/econ.js', 'data/units.json', 'data/units.webp', 'data/pop.webp', 'data/places.json',
+  'data/births.js', 'data/econ.js', 'data/regions.json', 'data/units.webp', 'data/pop.webp', 'data/places.json',
   'data/places.webp', 'data/borders.json', 'data/region-axes.json', 'data/us-metro.json', 'data/region-income.json',
-  'textures/earth-4k.webp', 'textures/earth-8k.webp', 'textures/earth-topology.webp', 'textures/earth-water.webp',
+  'textures/earth-2k.webp', 'textures/earth-4k.webp', 'textures/earth-8k.webp', 'textures/earth-topology.webp', 'textures/earth-water.webp',
 ];
 const v = {};
 for (const f of FILES) {

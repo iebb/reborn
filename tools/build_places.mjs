@@ -1,7 +1,7 @@
 // Works out the cities ahead of time, so visitors' browsers do not have to: which listed towns count as cities
 // in each country, and which populated map square belongs to which city (the nearest one in its country).
 // Writes data/places.json (the cities, in place-id order) and data/places.webp (each 0.1° square's place id,
-// 24-bit RGB, lossless). The functions below are the app's own, unchanged; the app now only reads the result.
+// 24-bit RGB, lossless), and data/regions.json (units.json trimmed to what the app reads). The functions below are the app's own, unchanged; the app now only reads the result.
 //
 // Inputs: data/births.js, data/units.json, data/units.webp, data/pop.webp, data/cities.json.
 // Needs python3 with Pillow (to read and write WebP).    Usage: node tools/build_places.mjs
@@ -282,6 +282,20 @@ const rows = places.slice(1).map((p) => [
   p.city[0], p.city[1], p.city[2], p.city[3], p.city[4], p.city[5], p.city[6], p.city[7], p.country.iso, p.parent, p.shownPop ?? 0,
 ]);
 fs.writeFileSync(path.join(root, 'data/places.json'), JSON.stringify({ places: rows }));
+// data/regions.json: the part of units.json the app needs. Each region is [country index, local GDP ratio]; names and
+// extents are kept only for regions with a populated square that belongs to no city (nothing else ever shows them).
+const meta = JSON.parse(fs.readFileSync(path.join(root, 'data/units.json'), 'utf8'));
+const isos = [...new Set(meta.units.map((r) => r[2]))];
+let named = 0;
+const regions = grid.units.map((u, i) => {
+  const row = [isos.indexOf(meta.units[i][2]), u.ratio];
+  let loose = false;
+  for (let k = u.a; k < u.b && !loose; k++) loose = !pidK[k];
+  if (loose) { named++; row.push(u.name, u.parent, u.x0, u.y0, u.x1, u.y1); }
+  return row;
+});
+fs.writeFileSync(path.join(root, 'data/regions.json'), JSON.stringify({ w, h, popLog: meta.popLog, isos, units: regions }));
+console.log(`${regions.length} regions, ${named} with a name and extent`);
 const rgb = Buffer.alloc(w * h * 3);
 for (let i = 0; i < w * h; i++) { rgb[i * 3] = pid[i] >> 16; rgb[i * 3 + 1] = (pid[i] >> 8) & 255; rgb[i * 3 + 2] = pid[i] & 255; }
 execFileSync('python3', ['-I', '-c', PY_WRITE, path.join(root, 'data/places.webp'), String(w), String(h)], { input: rgb });

@@ -34,7 +34,7 @@ The app only needs the files in `data/`. To regenerate them:
 | `data/births.js` | `node tools/build-data.mjs` | `data/source.wiki` (Wikipedia wikitext) |
 | `data/us-metro.json` | `python3 tools/build_us_metro.py cities15000.txt list1_2023.xlsx cache.json` | BLS median wages by metro area, Census metro list, GeoNames |
 | `data/region-income.json` | `python3 tools/build_region_income.py` | `data/cn-income.wiki` (Wikipedia: Chinese provinces by disposable income) |
-| local ratios in `data/units.json` | `python3 tools/build_ratios.py cache/gdp01.npy` | the GDP grid; no caps |
+| local ratios in `data/units.json` (build input, not deployed) | `python3 tools/build_ratios.py cache/gdp01.npy` | the GDP grid; no caps |
 | `data/pip-median.json` | `python3 tools/build_pip.py pip.json` | World Bank Poverty and Inequality Platform |
 | `data/econ.js` | `node tools/build-econ.mjs` | World Bank API, `data/pip-median.json`, `data/wealth.wiki` (Wikipedia: wealth per adult) |
 | `data/cities.json` (build input, not deployed) | `python3 tools/build_cities.py cities15000.txt alternateNamesV2.txt countryInfo.txt` | GeoNames dumps (the last two add native-script names) |
@@ -42,7 +42,7 @@ The app only needs the files in `data/`. To regenerate them:
 | GDP grid | `python3 tools/build_gdp_grid.py gdp.tif cache/gdp01.npy` | Kummu et al. ADM2 raster |
 | `data/units.*`, `data/pop.webp` | `python3 tools/build_geo.py cache/` | the two grids, Natural Earth admin-1 |
 | `data/borders.json` | `npm i --no-save topojson-client topojson-simplify && node tools/build_borders.mjs` | world-atlas `countries-50m.json` (build input, not deployed), simplified to a fifth of the points |
-| `data/places.*` | `node tools/build_places.mjs` (rerun after the grids or the city list change) | which towns count as cities and which map squares belong to each, worked out ahead of time |
+| `data/places.*`, `data/regions.json` | `node tools/build_places.mjs` (rerun after the grids, `data/units.json` or the city list change) | which towns count as cities and which map squares belong to each, worked out ahead of time |
 
 Source URLs are in the header of each script.
 
